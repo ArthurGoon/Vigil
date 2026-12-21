@@ -12,6 +12,13 @@ Sem conta, chave de API, Docker ou banco externo. Um único processo Node serve 
 
 *Demonstração com dados fictícios de `fixtures/demo/produto.html`, servidos localmente. O teste ponta a ponta circula o preço com a extensão, troca R$ 1.899,90 por R$ 1.799,90 e confere o histórico.*
 
+<details>
+<summary>English summary</summary>
+
+Local web page monitor. Circle a price, a job posting or a notice with the Chrome extension and choose when to be alerted: when it changes, appears or disappears. The dashboard shows the current reading and the before/after history. A single Node process serves the dashboard, schedules the checks and stores everything in SQLite. TypeScript, Hono, end-to-end tests and CI. No account, API key or external database needed.
+
+</details>
+
 ## Começar
 
 Versão **2.0.0** · uso local, pessoal e portfólio. [Notas da versão](CHANGELOG.md) · [Validação](docs/VALIDACAO.md).
