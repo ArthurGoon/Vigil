@@ -1,10 +1,10 @@
-# Vigil
+# Vigil: alertas de mudança em sites
 
 [![CI](https://github.com/ArthurGoon/Vigil/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGoon/Vigil/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ArthurGoon/Vigil)](https://github.com/ArthurGoon/Vigil/releases/latest)
 [![Licença MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Monitor local de trechos de páginas. Circule um preço, uma vaga ou um aviso com a extensão do Chrome e escolha quando quer ser avisado: quando **mudar**, **aparecer** ou **sumir**. O painel mostra a leitura atual e o histórico com antes/depois; a extensão avisa no Chrome. Busca e filtros ajudam a encontrar seus alertas, e no celular a lista se recolhe para dar espaço ao que mudou.
+Você marca um trecho de qualquer página e recebe um aviso quando ele muda. Circule um preço, uma vaga ou um aviso com a extensão do Chrome e escolha quando quer ser avisado: quando **mudar**, **aparecer** ou **sumir**. O painel mostra a leitura atual e o histórico com antes/depois; a extensão avisa no Chrome. Busca e filtros ajudam a encontrar seus alertas, e no celular a lista se recolhe para dar espaço ao que mudou.
 
 Sem conta, chave de API, Docker ou banco externo. Um único processo Node serve o painel, agenda as checagens e guarda os dados em SQLite.
 
