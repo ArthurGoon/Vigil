@@ -21,7 +21,7 @@ Local web page monitor. Circle a price, a job posting or a notice with the Chrom
 
 ## Começar
 
-Versão **2.0.0** · uso local, pessoal e portfólio. [Notas da versão](CHANGELOG.md) · [Validação](docs/VALIDACAO.md).
+Versão **2.0.0**, de uso local. [Notas da versão](CHANGELOG.md) · [Validação](docs/VALIDACAO.md).
 
 Precisa de **Node 22.13+** (o CI usa Node 24). Não há build.
 
@@ -110,7 +110,7 @@ Os testes automatizados de backend cobrem os três modos, extração e diff, API
 
 O ponta a ponta precisa de Google Chrome/Chromium; use `CHROME_PATH=/caminho/do/chrome npm run test:e2e` se necessário. Ele sobe servidor e banco temporários, usa uma página local editável, desenha com a caneta da extensão, cria os três modos, verifica o histórico, o cursor de notificações e o popup, recarrega o painel e confere busca, filtros, modos claro/escuro, navegação móvel e confirmação de exclusão com retorno do foco. Não usa o banco pessoal nem serviços externos. Imagens, logs e `checks.json` ficam na pasta temporária indicada ao terminar. A entrega visual das notificações pelo sistema operacional requer conferência manual.
 
-O registro desta revisão está em [docs/VALIDACAO.md](docs/VALIDACAO.md).
+O resultado dos testes está em [docs/VALIDACAO.md](docs/VALIDACAO.md).
 
 ## API local
 
