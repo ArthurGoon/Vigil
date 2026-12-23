@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LIMITS } from "../config.js";
-import { MONITOR_MODES, type Store, type Watch, type WatchPatch } from "../db/store.js";
+import { MONITOR_MODES, type StoreApi, type Watch, type WatchPatch } from "./types.js";
 
 const httpUrl = z
   .string()
@@ -57,7 +57,7 @@ export function defaultLabel(url: string): string {
   }
 }
 
-export function createWatch(store: Store, raw: unknown, now = new Date()): Watch {
+export function createWatch(store: StoreApi, raw: unknown, now = new Date()): Watch {
   const input = createWatchSchema.parse(raw);
   return store.insertWatch(
     {
@@ -79,7 +79,7 @@ export function createWatch(store: Store, raw: unknown, now = new Date()): Watch
  * old snapshots: the next check starts a new baseline, right away.
  * Resuming a paused watch also checks right away.
  */
-export function updateWatch(store: Store, id: number, raw: unknown, now = new Date()): Watch | null {
+export function updateWatch(store: StoreApi, id: number, raw: unknown, now = new Date()): Watch | null {
   const input = updateWatchSchema.parse(raw);
   const existing = store.getWatch(id);
   if (!existing) return null;

@@ -16,15 +16,15 @@ describe("nextCheckAt", () => {
   });
 
   it("backs off after errors", () => {
-    assert.equal(minutesFromNow(nextCheckAt(now, 60, 3)), 240);
+    assert.equal(minutesFromNow(nextCheckAt(now, 60, 3)), 60);
   });
 });
 
 describe("backoffMinutes", () => {
-  it("doubles per consecutive error starting at the interval", () => {
+  it("starts at 15 min and doubles per consecutive error", () => {
     assert.deepEqual(
       [1, 2, 3, 4].map((n) => backoffMinutes(60, n)),
-      [60, 120, 240, 480]
+      [15, 30, 60, 120]
     );
   });
 
@@ -32,8 +32,12 @@ describe("backoffMinutes", () => {
     assert.equal(backoffMinutes(60, 50), 24 * 60);
   });
 
-  it("keeps intervals longer than the cap", () => {
-    assert.equal(backoffMinutes(48 * 60, 5), 48 * 60);
+  it("starts at the interval when it is shorter", () => {
+    assert.equal(backoffMinutes(5, 1), 5);
+  });
+
+  it("retries a daily alert soon after one failure", () => {
+    assert.equal(backoffMinutes(24 * 60, 1), 15);
   });
 });
 

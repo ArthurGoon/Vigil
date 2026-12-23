@@ -43,7 +43,7 @@ describe("probeHtml", () => {
     assert.equal(result.textFound, false);
   });
 
-  it("survives selectors cheerio cannot parse", () => {
+  it("survives selectors that are not valid CSS", () => {
     const result = probeHtml(html, ["li:has-text(Data)", "#price"], "365");
     assert.equal(result.selector, "#price");
   });

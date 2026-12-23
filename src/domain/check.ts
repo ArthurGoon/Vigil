@@ -1,13 +1,17 @@
 import { LIMITS } from "../config.js";
-import type { Change, Store, Watch } from "../db/store.js";
-import { fetchPage } from "../lib/html.js";
-import { deliverWebhook, logChange } from "../lib/notify.js";
+import type { FetchResult } from "../lib/html.js";
 import { decideCheck, pageTextFor } from "./observation.js";
 import { nextCheckAt } from "./schedule.js";
+import type { Change, NotifyPayload, StoreApi, Watch } from "./types.js";
+
+export type Fetcher = (url: string) => Promise<FetchResult>;
+export type Deliver = (webhookUrl: string, payload: NotifyPayload) => Promise<{ ok: boolean; error?: string }>;
 
 export type CheckResult = {
   status: "ok" | "error";
   preview: string;
+  /** The watched text was found. False on errors. */
+  present: boolean;
   error: string | null;
   change: Change | null;
 };
@@ -30,15 +34,16 @@ function sameTarget(current: Watch | null, checked: Watch): current is Watch {
  * in-flight set. With a single process this is all the locking needed.
  */
 export class Checker {
-  private readonly inFlight = new Set<number>();
+  private readonly inFlight = new Map<number, Promise<CheckResult>>();
 
   constructor(
-    private readonly store: Store,
-    private readonly fetcher: typeof fetchPage = fetchPage
+    private readonly store: StoreApi,
+    private readonly fetcher: Fetcher,
+    private readonly deliver?: Deliver
   ) {}
 
   busyIds(): number[] {
-    return [...this.inFlight];
+    return [...this.inFlight.keys()];
   }
 
   isBusy(id: number): boolean {
@@ -47,12 +52,18 @@ export class Checker {
 
   async run(watch: Watch, opts: { manual?: boolean } = {}): Promise<CheckResult> {
     if (this.inFlight.has(watch.id)) throw new AlreadyCheckingError();
-    this.inFlight.add(watch.id);
+    const job = this.check(watch, opts);
+    this.inFlight.set(watch.id, job);
     try {
-      return await this.check(watch, opts);
+      return await job;
     } finally {
       this.inFlight.delete(watch.id);
     }
+  }
+
+  /** Resolves when no check is running, whoever started it. */
+  async idle(): Promise<void> {
+    while (this.inFlight.size) await Promise.allSettled([...this.inFlight.values()]);
   }
 
   private async check(watch: Watch, opts: { manual?: boolean }): Promise<CheckResult> {
@@ -65,12 +76,13 @@ export class Checker {
     try {
       const page = await this.fetcher(watch.url);
       httpStatus = page.httpStatus;
-      decision = decideCheck(watch, pageTextFor(watch, page.html), this.store.latestSnapshot(watch.id));
+      const latest = this.store.latestSnapshot(watch.id);
+      decision = decideCheck(watch, pageTextFor(watch, page.html, latest), latest);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Falha no check";
       // Edits made while fetch was pending also take precedence on failure.
       const current = this.store.getWatch(watch.id);
-      if (!sameTarget(current, watch)) return { status: "error", preview: "", error: message, change: null };
+      if (!sameTarget(current, watch)) return { status: "error", preview: "", present: false, error: message, change: null };
       const errors = current.consecutiveErrors + 1;
       this.store.updateWatch(watch.id, {
         lastCheckedAt: nowIso,
@@ -80,14 +92,14 @@ export class Checker {
         nextCheckAt: nextCheckAt(now, current.intervalMinutes, errors).toISOString(),
         ...manualPatch,
       });
-      return { status: "error", preview: "", error: message, change: null };
+      return { status: "error", preview: "", present: false, error: message, change: null };
     }
 
     const { observation } = decision;
     // The watch may have been deleted or retargeted while the page was loading.
     const current = this.store.getWatch(watch.id);
     if (!sameTarget(current, watch)) {
-      return { status: "ok", preview: observation.preview, error: null, change: null };
+      return { status: "ok", preview: observation.preview, present: observation.present, error: null, change: null };
     }
 
     const change = this.store.transaction(() => {
@@ -128,7 +140,7 @@ export class Checker {
     });
 
     if (change) {
-      const payload = {
+      const payload: NotifyPayload = {
         watchId: watch.id,
         label: watch.label,
         url: watch.url,
@@ -137,13 +149,13 @@ export class Checker {
         diff: change.diff,
         detectedAt: nowIso,
       };
-      logChange(payload);
-      if (current.webhookUrl) {
-        const hook = await deliverWebhook(current.webhookUrl, payload);
+      console.log(`[vigil] mudança em "${payload.label}": ${payload.summary}\n        ${payload.url}`);
+      if (current.webhookUrl && this.deliver) {
+        const hook = await this.deliver(current.webhookUrl, payload);
         if (!hook.ok) console.warn(`[vigil] webhook falhou para "${watch.label}": ${hook.error}`);
       }
     }
 
-    return { status: "ok", preview: observation.preview, error: null, change };
+    return { status: "ok", preview: observation.preview, present: observation.present, error: null, change };
   }
 }

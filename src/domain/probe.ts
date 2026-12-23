@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { type FetchResult, extractFromHtml, fetchPage, foldText, loadClean, pageTitle, selectText } from "../lib/html.js";
+import { type FetchResult, foldText, pageText, pageTitle, parsePage, selectText } from "../lib/html.js";
+import type { Fetcher } from "./check.js";
 import { findText } from "./observation.js";
 
 /**
@@ -10,7 +11,7 @@ import { findText } from "./observation.js";
  */
 
 export const probeSchema = z.object({
-  url: z.string().url(),
+  url: z.string().url().refine((u) => /^https?:\/\//i.test(u), "Use uma URL http ou https"),
   selectors: z.array(z.string().max(1000)).max(8).default([]),
   text: z.string().max(2000).default(""),
 });
@@ -30,7 +31,7 @@ const squash = (s: string) => foldText(s).replace(/\s+/g, "");
 
 /**
  * Share of the captured words that exist in the element's text. The browser
- * and cheerio do not agree on text order and spacing in every layout, so the
+ * and the parser do not agree on text order and spacing in every layout, so the
  * selector check is by words, not by one contiguous string.
  */
 export function wordCoverage(captured: string, text: string): number {
@@ -48,7 +49,7 @@ const CACHE_MS = 60_000;
 export class PageCache {
   private readonly entries = new Map<string, CacheEntry>();
 
-  constructor(private readonly fetcher: typeof fetchPage = fetchPage) {}
+  constructor(private readonly fetcher: Fetcher) {}
 
   get(url: string): Promise<FetchResult> {
     const now = Date.now();
@@ -65,10 +66,10 @@ export class PageCache {
 }
 
 export function probeHtml(html: string, selectors: string[], text: string): ProbeResult {
-  const $ = loadClean(html, { keepChrome: true });
+  const page = parsePage(html);
   const wanted = squash(text);
   const candidates = selectors.map((selector) => {
-    const found = selectText($, selector);
+    const found = selectText(page, selector);
     return {
       selector,
       matches: found?.count ?? 0,
@@ -79,18 +80,18 @@ export function probeHtml(html: string, selectors: string[], text: string): Prob
 
   const chosen = candidates.find((c) => c.matches === 1 && c.hasText) ?? null;
 
-  let pageText = "";
+  let full = "";
   try {
-    pageText = extractFromHtml(html, null, { keepChrome: true });
+    full = pageText(page, { keepChrome: true });
   } catch {
-    pageText = "";
+    // no text at all: nothing to find
   }
 
   return {
-    title: pageTitle(html),
+    title: pageTitle(page),
     selector: chosen?.selector ?? null,
     selectorText: chosen ? chosen.text.slice(0, 1200) : "",
-    textFound: Boolean(text.trim()) && (findText(pageText, text) !== null || squash(pageText).includes(wanted)),
+    textFound: Boolean(text.trim()) && findText(full, text) !== null,
     candidates: candidates.map(({ selector, matches, hasText }) => ({ selector, matches, hasText })),
   };
 }

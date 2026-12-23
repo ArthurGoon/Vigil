@@ -1,17 +1,22 @@
 import { LIMITS } from "../config.js";
-import type { ChangeKind, MonitorMode, Watch } from "../db/store.js";
-import { MONITOR_MODES } from "../db/store.js";
 import { shortSummary, summarizeDiff } from "../lib/diff.js";
-import { SelectorMissError, extractFromHtml, foldText, hashText, normalizeText } from "../lib/html.js";
+import {
+  EmptyTextError,
+  SelectorMissError,
+  elementText,
+  foldText,
+  hashText,
+  normalizeText,
+  pageText as wholePage,
+  parsePage,
+} from "../lib/html.js";
+import { type ChangeKind, MONITOR_MODES, type MonitorMode, type Watch } from "./types.js";
 
 /**
  * Pure decision logic for a check: no database, no network.
  * check.ts fetches the page and persists; everything that decides
  * "did it change / should we alert" lives here so it can be tested.
  */
-
-export { MONITOR_MODES };
-export type { MonitorMode };
 
 export type WatchTarget = Pick<Watch, "monitorMode" | "targetText" | "cssSelector">;
 
@@ -22,7 +27,12 @@ export type Observation = {
   present: boolean;
   /** What is stored and diffed. Empty when the target is not on the page. */
   excerpt: string;
+  /** Text around the target, to find the same spot after the target itself changes. Only without a selector. */
+  context: SpotContext | null;
 };
+
+/** `gap` is the whitespace between the target and `after`. */
+export type SpotContext = { before: string; after: string; gap: number };
 
 export type PreviousSnapshot = {
   contentHash: string;
@@ -57,37 +67,125 @@ export function isPresenceMode(mode: MonitorMode): boolean {
 }
 
 /**
- * Text used for the comparison. In appears/disappears modes a selector that
- * no longer matches usually means the element was removed, so we fall back
- * to the whole page instead of failing the check.
+ * Text used for the comparison.
+ * - Appears/disappears: the whole page. A selector that no longer matches, or
+ *   matches an element left empty, means the text went away, not a failure.
+ * - Changed with a selector: only that element; a miss is an error.
+ * - Changed without one: the page without menus and footers, unless the
+ *   target only exists in them (many sites put the title inside <header>).
  */
-export function pageTextFor(watch: WatchTarget, html: string): string {
-  const presence = isPresenceMode(normalizeMode(watch.monitorMode));
-  if (!watch.cssSelector) return extractFromHtml(html, null, { keepChrome: presence });
-  try {
-    return extractFromHtml(html, watch.cssSelector);
-  } catch (err) {
-    if (err instanceof SelectorMissError && presence) {
-      return extractFromHtml(html, null, { keepChrome: true });
+export function pageTextFor(watch: WatchTarget, html: string, latest: PreviousSnapshot | null = null): string {
+  const page = parsePage(html);
+  if (isPresenceMode(normalizeMode(watch.monitorMode))) {
+    if (watch.cssSelector) {
+      try {
+        return elementText(page, watch.cssSelector);
+      } catch (err) {
+        if (!(err instanceof SelectorMissError || err instanceof EmptyTextError)) throw err;
+      }
     }
+    return wholePage(page, { keepChrome: true });
+  }
+  if (watch.cssSelector) return elementText(page, watch.cssSelector);
+
+  const full = wholePage(page, { keepChrome: true });
+  let content: string;
+  try {
+    content = wholePage(page);
+  } catch (err) {
+    if (err instanceof EmptyTextError) return full;
     throw err;
   }
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const target = normalizeText(watch.targetText);
+  const context = latest ? parseSnapshot(latest.contentText).context : null;
+  return !locate(content, target, context) && locate(full, target, context) ? full : content;
 }
 
 /**
  * Finds `target` in `page` ignoring case and whitespace, even inside words:
- * the browser and cheerio disagree on spaces between inline tags
+ * the browser and the parser disagree on spaces between inline tags
  * ("R$<b>10</b>" reads "R$ 10" in one and "R$10" in the other).
  */
-export function findText(page: string, target: string): { index: number; length: number } | null {
-  const chars = [...normalizeText(target).replace(/\s+/g, "")];
-  if (!chars.length) return null;
-  const match = new RegExp(chars.map(escapeRegExp).join("\\s*"), "i").exec(page);
-  return match ? { index: match.index, length: match[0].length } : null;
+export function findText(page: string, target: string, from = 0): { index: number; length: number } | null {
+  return finder(page)(target, from);
+}
+
+type Finder = (target: string, from?: number) => { index: number; length: number } | null;
+
+const squash = (text: string) => normalizeText(text).replace(/\s+/g, "").toLowerCase();
+
+/** Index of the page without whitespace, so each search is a plain indexOf mapped back to the original. */
+function finder(page: string): Finder {
+  let flat = "";
+  const at: number[] = [];
+  for (let i = 0; i < page.length; i++) {
+    if (/\s/.test(page[i])) continue;
+    const lower = page[i].toLowerCase();
+    flat += lower;
+    for (let k = 0; k < lower.length; k++) at.push(i);
+  }
+  return (target, from = 0) => {
+    const wanted = squash(target);
+    if (!wanted) return null;
+    let start = 0;
+    if (from > 0) while (start < at.length && at[start] < from) start++;
+    const hit = flat.indexOf(wanted, start);
+    if (hit < 0) return null;
+    return { index: at[hit], length: at[hit + wanted.length - 1] + 1 - at[hit] };
+  };
+}
+
+const CONTEXT_CHARS = 60;
+/** Shorter than this, the text around the target is too common to identify the spot. */
+const CONTEXT_MIN = 8;
+
+type Spot = { index: number; end: number; context: SpotContext | null };
+
+function onlyMatch(find: Finder, text: string, from = 0) {
+  if (squash(text).length < CONTEXT_MIN) return null;
+  const hit = find(text, from);
+  return hit && !find(text, hit.index + 1) ? hit : null;
+}
+
+/**
+ * Where the target is, or was. A price is its own text: once it changes,
+ * searching for the old value finds nothing, or finds the same value on
+ * another item. What surrounds it tells which spot is the right one.
+ */
+export function locate(page: string, target: string, context: SpotContext | null = null): Spot | null {
+  const find = finder(page);
+  const skipSpace = (i: number) => {
+    while (i < page.length && /\s/.test(page[i])) i++;
+    return i;
+  };
+  const found = (hit: { index: number; length: number }): Spot => {
+    const end = hit.index + Math.max(hit.length, target.length);
+    const next = skipSpace(end);
+    return {
+      index: hit.index,
+      end,
+      context: {
+        before: page.slice(Math.max(0, hit.index - CONTEXT_CHARS), hit.index).trimEnd(),
+        after: page.slice(next, next + CONTEXT_CHARS),
+        gap: next - end,
+      },
+    };
+  };
+
+  const before = context && onlyMatch(find, context.before);
+  if (before) {
+    const index = skipSpace(before.index + before.length);
+    const same = find(target, index);
+    if (same && same.index === index) return found(same);
+    const after = onlyMatch(find, context.after, index);
+    return { index, end: after ? after.index - context.gap : Math.min(page.length, index + target.length), context };
+  }
+  const hit = find(target) ?? find(anchorOf(target));
+  if (hit) return found(hit);
+  const after = context && onlyMatch(find, context.after);
+  if (!after) return null;
+  const end = after.index - context.gap;
+  return { index: Math.max(0, end - target.length), end, context };
 }
 
 /**
@@ -105,18 +203,13 @@ export function anchorOf(target: string, minChars = 24, maxWords = 8): string {
   return out.join(" ");
 }
 
-/** Window of text around the target, used by "mudou" when there is no selector. Empty if the target is gone. */
-export function extractAround(page: string, target: string, radius = 80): string {
-  if (!target) return page.slice(0, 500);
-  const hit = findText(page, target) ?? findText(page, anchorOf(target));
-  if (!hit) return "";
-  const length = Math.max(hit.length, normalizeText(target).length);
-  const start = Math.max(0, hit.index - radius);
-  const end = Math.min(page.length, hit.index + length + radius);
-  return page.slice(start, end).trim();
-}
+const WINDOW_CHARS = 80;
 
-export function buildObservation(watch: WatchTarget, pageText: string): Observation {
+export function buildObservation(
+  watch: WatchTarget,
+  pageText: string,
+  previous: SpotContext | null = null
+): Observation {
   const target = normalizeText(watch.targetText || "");
   const page = normalizeText(pageText);
   const present = target ? findText(page, target) !== null : false;
@@ -129,29 +222,43 @@ export function buildObservation(watch: WatchTarget, pageText: string): Observat
       preview: present ? "Está na página" : "Não está na página",
       present,
       excerpt: present ? target : "",
+      context: null,
     };
   }
 
   // text_changed: with a selector the whole element is the excerpt,
   // otherwise a window of text around the target.
-  const excerpt = watch.cssSelector ? page.slice(0, LIMITS.maxTextChars) : extractAround(page, target);
+  let excerpt: string;
+  let context: SpotContext | null = null;
+  if (watch.cssSelector) {
+    excerpt = page.slice(0, LIMITS.maxTextChars);
+  } else {
+    const spot = locate(page, target, previous);
+    excerpt = spot ? page.slice(Math.max(0, spot.index - WINDOW_CHARS), spot.end + WINDOW_CHARS).trim() : "";
+    excerpt = excerpt.slice(0, LIMITS.maxTextChars);
+    context = spot?.context ?? previous;
+  }
   return {
     key: hashText(excerpt ? `changed:${foldText(excerpt)}` : `changed:missing:${foldText(target)}`),
-    preview: excerpt ? excerpt.slice(0, 400) : "O trecho não está mais na página",
+    preview: excerpt ? excerpt.slice(0, 400) : "O trecho não está na página",
     present,
     excerpt,
+    context,
   };
 }
 
-export function parseSnapshot(contentText: string): { present: boolean | null; excerpt: string } {
+export type ParsedSnapshot = { present: boolean | null; excerpt: string; context: SpotContext | null };
+
+export function parseSnapshot(contentText: string): ParsedSnapshot {
   try {
-    const parsed = JSON.parse(contentText) as { present?: unknown; excerpt?: unknown };
+    const parsed = JSON.parse(contentText) as { present?: unknown; excerpt?: unknown; context?: SpotContext };
     return {
       present: typeof parsed.present === "boolean" ? parsed.present : null,
       excerpt: typeof parsed.excerpt === "string" ? parsed.excerpt : contentText,
+      context: parsed.context ?? null,
     };
   } catch {
-    return { present: null, excerpt: contentText };
+    return { present: null, excerpt: contentText, context: null };
   }
 }
 
@@ -174,18 +281,19 @@ export function decideCheck(
   latest: PreviousSnapshot | null
 ): CheckDecision {
   const mode = normalizeMode(watch.monitorMode);
-  const observation = buildObservation(watch, pageText);
+  const previous = latest ? parseSnapshot(latest.contentText) : null;
+  const observation = buildObservation(watch, pageText, previous?.context);
   const snapshotPayload = JSON.stringify({
     mode,
     present: observation.present,
     excerpt: observation.excerpt,
+    ...(observation.context && { context: observation.context }),
   });
 
   if (latest && latest.contentHash === observation.key) {
     return { observation, unchanged: true, snapshotPayload, change: null };
   }
 
-  const previous = latest ? parseSnapshot(latest.contentText) : null;
   if (!previous || !shouldNotify(mode, true, previous.present, observation)) {
     return { observation, unchanged: false, snapshotPayload, change: null };
   }

@@ -14,7 +14,7 @@ export class Scheduler {
   private readonly running = new Set<Promise<unknown>>();
 
   constructor(
-    private readonly store: Store,
+    private readonly store: Pick<Store, "claimDue">,
     private readonly checker: Checker,
     private readonly opts = { concurrency: LIMITS.schedulerConcurrency, pollMs: LIMITS.schedulerPollMs }
   ) {}
@@ -53,10 +53,11 @@ export class Scheduler {
     return started;
   }
 
-  /** Stops claiming new work and waits for the checks already running. */
+  /** Stops claiming new work and waits for every check already running, manual ones included. */
   async stop(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
     await Promise.allSettled([...this.running]);
+    await this.checker.idle();
   }
 }

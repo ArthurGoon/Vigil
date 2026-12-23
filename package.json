@@ -12,16 +12,20 @@
     "check": "node scripts/check-syntax.mjs"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.6",
-    "cheerio": "^1.0.0",
+    "@hono/node-server": "^2.1.13",
+    "css-select": "^7.0.0",
     "diff": "^9.0.0",
-    "hono": "^4.13.17",
-    "tsx": "^4.19.3",
-    "undici": "^7.30.2",
+    "domhandler": "^6.0.1",
+    "hono": "^4.13.28",
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2",
+    "tsx": "^4.23.16",
+    "undici": "^7.30.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.3"
   },
   "engines": {

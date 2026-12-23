@@ -8,8 +8,9 @@ import { createApp, isAllowedRequest } from "./app.js";
 import { Store } from "./db/store.js";
 import { Checker } from "./domain/check.js";
 import { PageCache } from "./domain/probe.js";
-import { fetchPage } from "./lib/html.js";
+import { fetchPage } from "./lib/fetch-page.js";
 import { Scheduler } from "./scheduler.js";
+import { staticFiles } from "./static.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = readFileSync(join(__dirname, "../fixtures/sample.html"), "utf8");
@@ -21,12 +22,8 @@ let server: Server;
 let siteUrl = "";
 
 before(async () => {
-  server = createServer((req, res) => {
-    if (req.url === "/latin1") {
-      res.writeHead(200, { "content-type": "text/html; charset=iso-8859-1" });
-      res.end(Buffer.from("<body><p>Inscrições abertas</p></body>", "latin1"));
-      return;
-    }
+  process.env.VIGIL_ALLOW_PRIVATE = "1"; // the test site is on this machine
+  server = createServer((_req, res) => {
     res.writeHead(status, { "content-type": "text/html; charset=utf-8" });
     res.end(page);
   });
@@ -39,8 +36,8 @@ after(() => server.close());
 
 function setup() {
   const store = new Store(":memory:");
-  const checker = new Checker(store);
-  const app = createApp({ store, checker, pages: new PageCache() });
+  const checker = new Checker(store, fetchPage);
+  const app = createApp({ store, checker, pages: new PageCache(fetchPage) });
   const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
     const res = await app.request(`http://localhost:3000${path}`, {
       method,
@@ -134,7 +131,7 @@ describe("API: full cycle", () => {
     assert.equal(watch.lastStatus, "error");
     assert.match(watch.lastError ?? "", /HTTP 500/);
     assert.equal(watch.consecutiveErrors, 1);
-    assert.ok(new Date(watch.nextCheckAt).getTime() > Date.now() + 59 * 60_000);
+    assert.ok(new Date(watch.nextCheckAt).getTime() > Date.now() + 14 * 60_000);
   });
 
   it("pausing keeps it out of the scheduler and resuming checks right away", async () => {
@@ -192,8 +189,9 @@ describe("Scheduler", () => {
     const manual = call("POST", `/api/watches/${id}/check`);
     const scheduler = new Scheduler(store, checker, { concurrency: 3, pollMs: 60_000 });
     assert.equal(scheduler.tick().length, 0);
-    await manual;
-    await scheduler.stop();
+    await scheduler.stop(); // also waits for the manual check
+    assert.equal(checker.isBusy(id), false);
+    assert.equal((await manual).status, 200);
   });
 });
 
@@ -217,14 +215,31 @@ describe("request guard", () => {
   });
 });
 
-describe("fetchPage", () => {
-  it("decodes the charset the server declares", async () => {
-    const result = await fetchPage(siteUrl.replace("/vagas", "/latin1"));
-    assert.match(result.html, /Inscrições abertas/);
+describe("odd requests", () => {
+  it("clamps limits and refuses huge bodies", async () => {
+    const { call } = setup();
+    for (const query of ["limit=-1", "limit=1.5", "after=x&limit=y"]) {
+      assert.equal((await call("GET", `/api/changes?${query}`)).status, 200);
+    }
+    assert.equal((await call("POST", "/api/probe", { url: siteUrl, text: "a".repeat(70_000) })).status, 413);
+    assert.equal((await call("POST", "/api/probe", { url: "file:///etc/passwd" })).status, 400);
   });
 
-  it("treats non 2xx as an error", async () => {
-    status = 404;
-    await assert.rejects(fetchPage(siteUrl), /HTTP 404/);
+  it("serves only files of the panel, with a content policy", async () => {
+    const { store, checker } = setup();
+    const app = createApp({ store, checker, pages: new PageCache(fetchPage), files: staticFiles() });
+    const get = (path: string) => app.request(`http://localhost:3000${path}`);
+    const home = await get("/");
+    assert.match(home.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+    for (const path of ["/%2e%2e%2fpackage.json", "/..%5cpackage.json", "/%E0%A4%A", "/fonts"]) {
+      assert.equal((await get(path)).status, 404, path);
+    }
+  });
+
+  it("treats text from the page as text", async () => {
+    const { call } = setup();
+    page = "<body><p>&lt;img src=x onerror=alert(1)&gt; aviso</p></body>";
+    const created = await call("POST", "/api/watches", { url: siteUrl, cssSelector: "p", targetText: "aviso" });
+    assert.equal(created.json.watch.lastPreview, "<img src=x onerror=alert(1)> aviso"); // the panel inserts it with textContent
   });
 });

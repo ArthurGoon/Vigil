@@ -5,15 +5,15 @@ export function addMinutes(date: Date, minutes: number): Date {
 }
 
 /**
- * Delay after a failed check. The first error keeps the normal cadence,
- * then it doubles per consecutive error, capped at 24h (or the interval
- * itself, if the interval is already longer than that).
+ * Delay after a failed check. The first retry comes soon (15 min, or the
+ * interval if shorter), because the usual cause is a laptop that just woke up
+ * without network; a daily alert should not lose a whole day to that. Then it
+ * doubles per consecutive error, up to 24h.
  */
 export function backoffMinutes(intervalMinutes: number, consecutiveErrors: number): number {
-  const base = Math.max(intervalMinutes, LIMITS.minIntervalMinutes);
+  const base = Math.max(Math.min(intervalMinutes, LIMITS.firstRetryMinutes), LIMITS.minIntervalMinutes);
   const exponent = Math.min(Math.max(consecutiveErrors - 1, 0), 10);
-  const cap = Math.max(base, LIMITS.maxBackoffMinutes);
-  return Math.min(cap, base * 2 ** exponent);
+  return Math.min(LIMITS.maxBackoffMinutes, base * 2 ** exponent);
 }
 
 export function nextCheckAt(

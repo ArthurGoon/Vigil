@@ -1,13 +1,12 @@
-import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, sep } from "node:path";
-import { Hono, type Context } from "hono";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { LIMITS, ROOT_DIR } from "./config.js";
-import type { Store, Watch } from "./db/store.js";
+import { LIMITS } from "./config.js";
 import { AlreadyCheckingError, type Checker } from "./domain/check.js";
 import { parseSnapshot } from "./domain/observation.js";
 import { type PageCache, probe } from "./domain/probe.js";
 import { manualCheckWaitSeconds } from "./domain/schedule.js";
+import type { StoreApi, Watch } from "./domain/types.js";
 import { createWatch, updateWatch } from "./domain/watches.js";
 import { diffRows } from "./lib/diff.js";
 
@@ -48,25 +47,15 @@ export function isAllowedRequest(url: string, origin: string | undefined): boole
   return origin === self.origin;
 }
 
-const STATIC_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-  ".ico": "image/x-icon",
-  ".txt": "text/plain; charset=utf-8",
-};
-
 export type AppDeps = {
-  store: Store;
+  store: StoreApi;
   checker: Checker;
   pages: PageCache;
-  webDir?: string;
+  /** Serves the panel. Absent in tests and in the browser demo. */
+  files?: MiddlewareHandler;
 };
 
-export function createApp({ store, checker, pages, webDir = join(ROOT_DIR, "web") }: AppDeps) {
+export function createApp({ store, checker, pages, files }: AppDeps) {
   const app = new Hono();
 
   app.use("*", async (c, next) => {
@@ -75,6 +64,7 @@ export function createApp({ store, checker, pages, webDir = join(ROOT_DIR, "web"
     }
     await next();
   });
+  app.use("/api/*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "Pedido grande demais" }, 413) }));
 
   const idParam = (c: Context) => {
     const id = Number(c.req.param("id"));
@@ -163,12 +153,10 @@ export function createApp({ store, checker, pages, webDir = join(ROOT_DIR, "web"
 
   /** Feed for notifications: changes with id greater than `after`, newest first. */
   app.get("/api/changes", (c) => {
-    const after = Number(c.req.query("after") ?? 0);
-    const limit = Number(c.req.query("limit") ?? 20);
     return c.json({
       changes: store.listChanges({
-        afterId: Number.isFinite(after) ? after : 0,
-        limit: Number.isFinite(limit) ? limit : 20,
+        afterId: Number(c.req.query("after")) || 0,
+        limit: Number(c.req.query("limit")) || 20,
       }),
       latestId: store.latestChangeId(),
       unseen: store.unseenCount(),
@@ -181,21 +169,7 @@ export function createApp({ store, checker, pages, webDir = join(ROOT_DIR, "web"
 
   app.all("/api/*", (c) => c.json({ error: "Rota não encontrada" }, 404));
 
-  app.get("*", async (c) => {
-    const path = decodeURIComponent(new URL(c.req.url).pathname);
-    const relative = normalize(path === "/" ? "/index.html" : path).replace(/^([/\\])+/, "");
-    const file = join(webDir, relative);
-    if (!file.startsWith(webDir + sep)) return c.notFound();
-    try {
-      if (!(await stat(file)).isFile()) return c.notFound();
-      return c.body(await readFile(file), 200, {
-        "Content-Type": STATIC_TYPES[extname(file)] ?? "application/octet-stream",
-        "Cache-Control": "no-cache",
-      });
-    } catch {
-      return c.notFound();
-    }
-  });
+  if (files) app.get("*", files);
 
   app.onError((err, c) => {
     if (err instanceof HttpError) return c.json({ error: err.message }, err.status);

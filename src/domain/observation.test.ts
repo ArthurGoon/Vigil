@@ -6,11 +6,12 @@ import { describe, it } from "node:test";
 import {
   buildObservation,
   decideCheck,
-  extractAround,
+  locate,
   pageTextFor,
   type PreviousSnapshot,
   type WatchTarget,
 } from "./observation.js";
+import { probeHtml } from "./probe.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = readFileSync(join(__dirname, "../../fixtures/sample.html"), "utf8");
@@ -19,7 +20,7 @@ const fixture = readFileSync(join(__dirname, "../../fixtures/sample.html"), "utf
 function simulate(watch: WatchTarget, pages: string[]) {
   let latest: PreviousSnapshot | null = null;
   return pages.map((html) => {
-    const decision = decideCheck(watch, pageTextFor(watch, html), latest);
+    const decision = decideCheck(watch, pageTextFor(watch, html, latest), latest);
     if (!decision.unchanged) {
       latest = { contentHash: decision.observation.key, contentText: decision.snapshotPayload };
     }
@@ -95,8 +96,8 @@ describe("text_changed without selector", () => {
     const gone = withJobs("Backend Engineer");
     const [, second, third] = simulate(watch, [fixture, gone, gone]);
     assert.equal(second.notify, true);
-    assert.equal(second.observation.excerpt, "");
-    assert.equal(second.change?.summary, "O trecho não está mais na página");
+    assert.equal(second.observation.present, false);
+    assert.equal(second.change?.summary, "Saiu: “Data Analyst”");
     assert.equal(third.unchanged, true);
   });
 
@@ -162,18 +163,75 @@ describe("text_disappears", () => {
   });
 });
 
-describe("extractAround", () => {
-  it("is empty for a missing target", () => {
-    assert.equal(extractAround("hello world", "bye"), "");
+describe("locate", () => {
+  const cut = (page: string, target: string) => {
+    const spot = locate(page, target);
+    return spot && page.slice(spot.index, spot.end);
+  };
+
+  it("is null for a missing target", () => {
+    assert.equal(cut("hello world", "bye"), null);
   });
 
   it("ignores case and spacing of the target", () => {
-    assert.equal(extractAround("preço: R$ 10,00 à vista", "r$10,00", 0), "R$ 10,00");
+    assert.equal(cut("preço: R$ 10,00 à vista", "r$10,00"), "R$ 10,00");
+  });
+});
+
+describe("text_changed without selector, the watched value itself changes", () => {
+  const watch: WatchTarget = { monitorMode: "text_changed", targetText: "19h", cssSelector: null };
+  const page = (time: string, extra = "") =>
+    `<body><h1>Mostra de Cinema de Bairro</h1><p>Sessão de abertura</p><p>${time}</p><p>Entrada pela rua lateral do cinema</p>${extra}</body>`;
+
+  it("keeps following the same spot after the first change", () => {
+    const r = simulate(watch, [page("19h"), page("20h30"), page("20h30"), page("21h, sala 2")]);
+    assert.deepEqual(r.map((x) => x.change?.summary ?? null), [null, "“19h” virou “20h30”", null, "“20h30” virou “21h, sala 2”"]);
   });
 
-  it("limits the window by radius", () => {
-    const page = `${"a".repeat(200)}TARGET${"b".repeat(200)}`;
-    assert.equal(extractAround(page, "TARGET", 3), "aaaTARGETbbb");
+  it("is not fooled by the old value showing up elsewhere", () => {
+    const other = "<p>Sessão infantil no domingo, com oficina</p><p>19h</p>";
+    const r = simulate(watch, [page("19h", other), page("20h", other)]);
+    assert.equal(r[1].change?.summary, "“19h” virou “20h”");
+  });
+
+  it("says when the page no longer has the spot at all", () => {
+    const r = simulate(watch, [page("19h"), "<body><p>Página em manutenção</p></body>"]);
+    assert.equal(r[1].change?.summary, "O trecho não está mais na página");
+  });
+
+  it("reads snapshots saved by older versions, which had no context", () => {
+    const first = decideCheck(watch, pageTextFor(watch, page("19h")), null);
+    const { present, excerpt } = first.observation;
+    const old = { contentHash: first.observation.key, contentText: JSON.stringify({ mode: "text_changed", present, excerpt }) };
+    assert.equal(decideCheck(watch, pageTextFor(watch, page("19h"), old), old).unchanged, true);
+  });
+});
+
+describe("what the preview finds, the check finds too", () => {
+  it("text that only exists inside <header>", () => {
+    const html = "<body><article><header><h1>Oficina de dados</h1><p>Turma de março</p></header><p>texto</p></article></body>";
+    const watch: WatchTarget = { monitorMode: "text_changed", targetText: "Turma de março", cssSelector: null };
+    assert.equal(probeHtml(html, [], watch.targetText).textFound, true);
+    const [first] = simulate(watch, [html]);
+    assert.equal(first.observation.present, true);
+  });
+});
+
+describe("no false \"it is gone\"", () => {
+  const watch: WatchTarget = { monitorMode: "text_disappears", targetText: "Inscrição aberta", cssSelector: null };
+  const kinds = (w: WatchTarget, pages: string[]) => simulate(w, pages).map((r) => r.change?.kind ?? null);
+
+  it("when the accents are encoded in another way", () => {
+    assert.deepEqual(kinds(watch, ["<p>Inscrição aberta</p>", `<p>${"Inscrição aberta".normalize("NFD")}</p>`]), [null, null]);
+  });
+
+  it("when the page grows past the amount of text we store", () => {
+    assert.deepEqual(kinds(watch, ["<p>Inscrição aberta</p>", `<p>${"a ".repeat(60_000)}</p><p>Inscrição aberta</p>`]), [null, null]);
+  });
+
+  it("but an element left empty is gone", () => {
+    const w = { ...watch, cssSelector: ".s" };
+    assert.deepEqual(kinds(w, ["<p>x</p><b class=s>Inscrição aberta</b>", "<p>x</p><b class=s></b>"]), [null, "disappeared"]);
   });
 });
 

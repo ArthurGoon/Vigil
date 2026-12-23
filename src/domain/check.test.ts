@@ -30,12 +30,12 @@ it("an in-flight check cannot overwrite a newly selected interval on failure", a
   const { store, watch, checker, reject } = pendingCheck();
   try {
     const running = checker.run(watch);
-    updateWatch(store, watch.id, { intervalMinutes: 120 });
+    updateWatch(store, watch.id, { intervalMinutes: 5 });
     reject(new Error("network failure"));
     await running;
     const saved = store.getWatch(watch.id)!;
     assert.equal(saved.lastStatus, "error");
-    assert.ok(Date.parse(saved.nextCheckAt) > Date.now() + 119 * 60_000);
+    assert.ok(Date.parse(saved.nextCheckAt) < Date.now() + 6 * 60_000);
   } finally { store.close(); }
 });
 

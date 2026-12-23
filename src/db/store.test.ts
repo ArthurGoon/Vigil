@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { Store, type NewWatch } from "./store.js";
+import type { NewWatch } from "../domain/types.js";
+import { Store } from "./store.js";
 
 const base: NewWatch = {
   label: "Vagas",
