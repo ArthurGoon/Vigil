@@ -8,7 +8,10 @@ export async function getServer() {
 }
 
 export async function setServer(url) {
-  await chrome.storage.local.set({ server: url.replace(/\/+$/, "") });
+  const server = url.replace(/\/+$/, "");
+  if (server === (await getServer())) return;
+  await chrome.storage.local.set({ server });
+  await chrome.storage.local.remove("lastChangeId"); // the other server counts its own changes
 }
 
 export class OfflineError extends Error {

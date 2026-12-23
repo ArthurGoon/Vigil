@@ -205,10 +205,10 @@ function renderWelcome() {
         el("div", { class: "welcome-copy" },
           el("p", { class: "eyebrow" }, "MENOS ABAS ABERTAS. MAIS TRANQUILIDADE."),
           el("h1", {}, "O que importa muda.", el("br"), el("span", {}, "Você fica sabendo.")),
-          el("p", { class: "lead" }, "Um preço, uma vaga, aquele aviso que você não quer perder. Escolha um trecho e deixe o Vigil acompanhar por você."),
+          el("p", { class: "lead" }, "Um horário, um ingresso, aquele aviso que você não quer perder. Escolha um trecho e deixe o Vigil acompanhar por você."),
           el("div", { class: "welcome-actions" }, el("button", { class: "btn primary welcome-cta", onclick: () => openEditor() }, el("span", { html: ICON.plus }), "Criar meu primeiro alerta")),
           el("p", { class: "local-note" }, el("span", { class: "local-dot" }), "No seu computador. Sem criar conta.")),
-        el("div", { class: "welcome-preview", html: `<div class="preview-caption"><span class="preview-live"></span>UM EXEMPLO DO SEU RADAR</div><div class="preview-window"><div class="preview-window-top"><span class="preview-favicon">↗</span><div><strong>O monitor que você quer</strong><small>loja de exemplo</small></div><span class="preview-tag">mudou</span></div><div class="preview-price"><span>Preço acompanhado</span><strong>R$ 1.799<span>,90</span></strong><small>Antes, R$ 1.899,90</small></div><div class="preview-change"><span>↓</span><div><strong>Uma mudança para você.</strong><small>O antes e depois, sem procurar de novo.</small></div></div></div><p class="preview-disclaimer">Exemplo ilustrativo · você escolhe o que acompanhar.</p>` })),
+        el("div", { class: "welcome-preview", html: `<div class="preview-caption"><span class="preview-live"></span>UM EXEMPLO DO SEU RADAR</div><div class="preview-window"><div class="preview-window-top"><span class="preview-favicon">↗</span><div><strong>Mostra de Cinema de Bairro</strong><small>página de exemplo</small></div><span class="preview-tag">mudou</span></div><div class="preview-price"><span>Horário da sessão</span><strong>20h30</strong><small>Antes, 19h</small></div><div class="preview-change"><span>→</span><div><strong>Uma mudança para você.</strong><small>O antes e depois, sem procurar de novo.</small></div></div></div><p class="preview-disclaimer">Exemplo ilustrativo · você escolhe o que acompanhar.</p>` })),
       el("div", { class: "welcome-bottom" },
         el("div", { class: "welcome-benefit" }, el("span", {}, "01"), el("div", {}, el("h3", {}, "Escolha o trecho"), el("p", {}, "Circule com a extensão ou cole o texto aqui."))),
         el("div", { class: "welcome-benefit" }, el("span", {}, "02"), el("div", {}, el("h3", {}, "Defina o momento"), el("p", {}, "Quando mudar, aparecer ou sumir. Você decide."))),
@@ -498,7 +498,11 @@ form.addEventListener("submit", async (e) => {
       toast("Alerta salvo");
     } else {
       const { watch, check } = await api("/watches", { method: "POST", body });
-      toast(check?.status === "error" ? `Criado, mas a primeira leitura falhou: ${check.error}` : "Alerta criado. Primeira leitura feita.");
+      toast(check?.status === "error"
+        ? `Criado, mas a primeira leitura falhou: ${check.error}`
+        : editorMode === "text_changed" && !body.cssSelector && !check?.present
+          ? "Alerta criado, mas esse trecho não está na página hoje. Confira o texto em Editar alerta."
+          : "Alerta criado. Primeira leitura feita.");
       location.hash = `#/w/${watch.id}`;
     }
     dialog.close();

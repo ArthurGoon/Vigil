@@ -71,7 +71,14 @@ function host(url) {
  * The first run only records where the feed is, so installing the extension
  * does not replay old changes.
  */
-async function poll() {
+let polling = null;
+/** The alarm, the popup and a new alert can all ask at once; one answer serves them all. */
+function poll() {
+  polling ??= readFeed().finally(() => (polling = null));
+  return polling;
+}
+
+async function readFeed() {
   let feed;
   const { lastChangeId } = await chrome.storage.local.get("lastChangeId");
   try {
@@ -81,13 +88,14 @@ async function poll() {
     return;
   }
   await updateBadge(feed.unseen);
-  if (lastChangeId === undefined) {
+  // First run, or a server whose history is shorter than what we saw (new database, other port).
+  if (lastChangeId === undefined || feed.latestId < lastChangeId) {
     await chrome.storage.local.set({ lastChangeId: feed.latestId });
     return;
   }
   const fresh = feed.changes.filter((c) => c.id > lastChangeId).reverse();
   if (!fresh.length) return;
-  await chrome.storage.local.set({ lastChangeId: Math.max(...fresh.map((c) => c.id)) });
+  await chrome.storage.local.set({ lastChangeId: feed.latestId });
 
   if (fresh.length > MAX_NOTIFICATIONS) {
     chrome.notifications.create("vigil-many", {
