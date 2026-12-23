@@ -204,6 +204,7 @@ describe("text_changed without selector, the watched value itself changes", () =
     const { present, excerpt } = first.observation;
     const old = { contentHash: first.observation.key, contentText: JSON.stringify({ mode: "text_changed", present, excerpt }) };
     assert.equal(decideCheck(watch, pageTextFor(watch, page("19h"), old), old).unchanged, true);
+    assert.equal(decideCheck(watch, pageTextFor(watch, page("20h"), old), old).change?.summary, "“19h” virou “20h”");
   });
 });
 

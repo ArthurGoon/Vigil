@@ -97,7 +97,7 @@ export function pageTextFor(watch: WatchTarget, html: string, latest: PreviousSn
     throw err;
   }
   const target = normalizeText(watch.targetText);
-  const context = latest ? parseSnapshot(latest.contentText).context : null;
+  const context = contextOf(watch, latest);
   return !locate(content, target, context) && locate(full, target, context) ? full : content;
 }
 
@@ -262,6 +262,13 @@ export function parseSnapshot(contentText: string): ParsedSnapshot {
   }
 }
 
+/** Snapshots saved before 2.1 have no context, but their excerpt still holds the text around the target. */
+function contextOf(watch: WatchTarget, latest: PreviousSnapshot | null): SpotContext | null {
+  if (!latest || watch.cssSelector) return null;
+  const { context, excerpt } = parseSnapshot(latest.contentText);
+  return context ?? locate(excerpt, normalizeText(watch.targetText))?.context ?? null;
+}
+
 export function shouldNotify(
   mode: MonitorMode,
   hadLatest: boolean,
@@ -282,7 +289,7 @@ export function decideCheck(
 ): CheckDecision {
   const mode = normalizeMode(watch.monitorMode);
   const previous = latest ? parseSnapshot(latest.contentText) : null;
-  const observation = buildObservation(watch, pageText, previous?.context);
+  const observation = buildObservation(watch, pageText, contextOf(watch, latest));
   const snapshotPayload = JSON.stringify({
     mode,
     present: observation.present,

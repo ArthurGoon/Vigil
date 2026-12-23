@@ -18,7 +18,7 @@ h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 6px
 h2 { font-size: 16px; margin: 0; }
 p { margin: 0; }
 a { color: var(--red); }
-.top > p { color: var(--soft); max-width: 75ch; }
+.top > p { color: var(--soft); max-width: 90ch; }
 .top .tag { margin-top: 8px; font-size: 15px; }
 .tag strong { color: var(--text); }
 
