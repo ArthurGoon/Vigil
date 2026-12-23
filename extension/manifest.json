@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vigil",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Circule um trecho de qualquer página e seja avisado quando ele mudar, aparecer ou sumir.",
   "icons": {
     "16": "icons/16.png",

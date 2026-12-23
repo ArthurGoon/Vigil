@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { LIMITS } from "../config.js";
 import { MONITOR_MODES, type StoreApi, type Watch, type WatchPatch } from "./types.js";
 

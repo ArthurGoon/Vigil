@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { type FetchResult, foldText, pageText, pageTitle, parsePage, selectText } from "../lib/html.js";
 import type { Fetcher } from "./check.js";
 import { findText } from "./observation.js";
@@ -49,12 +49,12 @@ const CACHE_MS = 60_000;
 export class PageCache {
   private readonly entries = new Map<string, CacheEntry>();
 
-  constructor(private readonly fetcher: Fetcher) {}
+  constructor(private readonly fetcher: Fetcher, private readonly ttlMs = CACHE_MS) {}
 
   get(url: string): Promise<FetchResult> {
     const now = Date.now();
     for (const [key, entry] of this.entries) {
-      if (now - entry.at > CACHE_MS) this.entries.delete(key);
+      if (now - entry.at >= this.ttlMs) this.entries.delete(key);
     }
     const hit = this.entries.get(url);
     if (hit) return hit.page;

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vigil: demonstração</title>
+    <meta name="description" content="Marque um trecho de uma página, mude a página e veja o aviso chegar com o antes e o depois." />
+    <link rel="icon" href="painel/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Vigil avisa quando um trecho de uma página muda</h1>
+      <p>Marque o que importa em um site e deixe o programa conferir por você. Teste abaixo, sem instalar nada.</p>
+      <p class="tag"><strong>Demonstração.</strong> O evento é fictício e nada sai do seu navegador. Recarregar a página apaga tudo.</p>
+    </header>
+
+    <ol class="steps">
+      <li id="step-1" class="now">
+        <h2>Marque um trecho</h2>
+        <p>Desenhe um círculo em volta do horário, como faria com uma caneta, e clique em <b>Vigiar</b>.</p>
+        <div class="buttons">
+          <button id="pen" class="main" disabled>Pegar a caneta</button>
+          <button id="show" disabled>Desenhar por mim</button>
+        </div>
+      </li>
+      <li id="step-2">
+        <h2>Mude a página</h2>
+        <p>Faça o papel do dono do site. Cada botão liga e desliga uma alteração.</p>
+        <div class="buttons" id="edits">
+          <button data-edit="time" aria-pressed="false" disabled>Novo horário</button>
+          <button data-edit="tickets" aria-pressed="false" disabled>Lote extra</button>
+          <button data-edit="notice" aria-pressed="false" disabled>Faixa no topo</button>
+          <button data-edit="down" aria-pressed="false" disabled>Site fora do ar</button>
+        </div>
+      </li>
+      <li id="step-3">
+        <h2>Receba o aviso</h2>
+        <p id="status" role="status">O aviso aparece no canto da tela, e o painel guarda o antes e o depois.</p>
+      </li>
+    </ol>
+
+    <main class="screens">
+      <section aria-labelledby="page-title">
+        <h2 id="page-title">O site que você acompanha</h2>
+        <iframe id="page" src="evento.html" title="Página de exemplo de um evento"></iframe>
+      </section>
+      <section aria-labelledby="panel-title">
+        <h2 id="panel-title">O painel do Vigil</h2>
+        <iframe id="panel" title="Painel do Vigil"></iframe>
+      </section>
+    </main>
+
+    <section class="about">
+      <h2>O que é igual ao produto e o que é simulado</h2>
+      <dl>
+        <div><dt>Igual</dt><dd>A caneta, o painel, a comparação de textos e as regras de aviso são o mesmo código do programa instalado.</dd></div>
+        <div><dt>Simulado</dt><dd>O site é um arquivo de exemplo, os alertas ficam só na memória e o aviso é um cartão nesta tela. No produto, os dados ficam em um banco no seu computador e o aviso vem do Chrome.</dd></div>
+        <div><dt>Adiantado</dt><dd>Aqui a conferência acontece assim que você muda a página. No produto, ela segue o intervalo escolhido, de 5 minutos a 7 dias.</dd></div>
+      </dl>
+      <p><a href="https://github.com/ArthurGoon/Vigil">Código e instalação no GitHub</a> · <a href="licencas.txt">Licenças</a></p>
+    </section>
+
+    <div id="notices" class="notices" role="log" aria-label="Avisos"></div>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>

@@ -20,7 +20,7 @@
     "ok": true
   },
   {
-    "name": "caneta reconhece o preço e valida a leitura no servidor",
+    "name": "caneta reconhece o horário e valida a leitura no servidor",
     "ok": true
   },
   {
@@ -40,7 +40,7 @@
     "ok": true
   },
   {
-    "name": "mudança de preço aparece no histórico",
+    "name": "mudança de horário aparece no histórico",
     "ok": true
   },
   {
@@ -101,6 +101,10 @@
   },
   {
     "name": "confirmar exclusão remove somente o alerta escolhido",
+    "ok": true
+  },
+  {
+    "name": "servidor com banco novo não silencia os próximos avisos",
     "ok": true
   },
   {

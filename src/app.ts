@@ -1,6 +1,6 @@
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
+import * as z from "zod";
 import { LIMITS } from "./config.js";
 import { AlreadyCheckingError, type Checker } from "./domain/check.js";
 import { parseSnapshot } from "./domain/observation.js";

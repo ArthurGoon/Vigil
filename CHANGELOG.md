@@ -1,4 +1,16 @@
-# Changelog
+# Histórico de versões
+
+## 2.1.0 (2026-12-23)
+
+- [Demonstração](https://arthurgoon.github.io/Vigil/) que roda no navegador, com a mesma API, o mesmo painel e a mesma caneta do produto.
+- Endereços da rede interna são recusados por padrão, também em redirecionamentos e nomes. `VIGIL_ALLOW_PRIVATE=1` libera.
+- O limite de 3 MB vale durante a leitura e depois da descompactação. Páginas com estrutura anormal são recusadas, e arquivos que não são texto viram erro.
+- Sem elemento marcado, o Vigil continua no mesmo ponto da página depois que o trecho muda.
+- Acentos gravados de outra forma, páginas longas e elementos vazios são tratados corretamente nos avisos de sumir e aparecer.
+- Texto que só existe no cabeçalho da página é encontrado na conferência, como já era na prévia.
+- Primeira nova tentativa depois de uma falha em até 15 minutos.
+- Trocar o servidor ou o banco não repete nem silencia avisos na extensão.
+- Leitura de HTML com parse5 e css-select. Letras maiores no painel e na extensão.
 
 ## 2.0.0 (2026-11-09)
 
@@ -14,10 +26,10 @@
 - Painel com busca, filtros, leitura atual, histórico com antes e depois, modos claro e escuro e versão para celular.
 - Exclusão com confirmação, que devolve o foco ao ponto de origem.
 
-### Correções
+### Comportamento
 
 - A primeira leitura é sempre do alerta recém-criado, mesmo com outros vencidos.
 - A falha de uma requisição antiga não sobrescreve um alvo editado, e a mudança de intervalo vale no próximo agendamento.
-- Dependências atualizadas, com `npm audit` sem vulnerabilidades conhecidas.
+- Dependências atualizadas.
 
 Testes e limites em [docs/VALIDACAO.md](docs/VALIDACAO.md).

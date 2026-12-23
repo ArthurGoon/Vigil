@@ -7,7 +7,10 @@ npm run check
 npm run typecheck
 npm test
 npm run test:e2e
+npm run test:demo
 ```
+
+Mudou algo em `src/`, `web/`, `extension/` ou `demo/`? Rode `npm run build:demo` e inclua `docs/` no commit: um teste compara os dois.
 
 O ponta a ponta precisa de Chrome/Chromium (`CHROME_PATH` para outro caminho). Ele inicia um servidor com porta aleatória e SQLite temporário, usa uma fixture editável e testa painel, extensão e exclusão sem tocar no banco pessoal. A apresentação das notificações pelo sistema operacional exige conferência manual.
 

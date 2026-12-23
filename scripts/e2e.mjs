@@ -12,7 +12,7 @@ import { CHROME_CANDIDATES, launchChrome, loadExtension, screenshot } from "./cd
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = mkdtempSync(join(tmpdir(), "vigil-e2e-"));
 const checks = [];
-const fixture = readFileSync(join(root, "fixtures/demo/produto.html"), "utf8");
+const fixture = readFileSync(join(root, "fixtures/demo/evento.html"), "utf8");
 let html = fixture;
 let httpStatus = 200;
 let app;
@@ -46,11 +46,11 @@ try {
   const chromePath = CHROME_CANDIDATES.find(existsSync);
   assert.ok(chromePath, "Instale Google Chrome/Chromium ou defina CHROME_PATH");
   await new Promise((r) => site.listen(0, "127.0.0.1", r));
-  const siteUrl = `http://127.0.0.1:${site.address().port}/produto`;
+  const siteUrl = `http://127.0.0.1:${site.address().port}/evento`;
 
   app = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
     cwd: root,
-    env: { ...process.env, PORT: "0", VIGIL_DB: join(out, "vigil.db"), VIGIL_CHECK_COOLDOWN: "0" },
+    env: { ...process.env, PORT: "0", VIGIL_DB: join(out, "vigil.db"), VIGIL_CHECK_COOLDOWN: "0", VIGIL_ALLOW_PRIVATE: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   const base = await new Promise((yes, no) => {
@@ -107,7 +107,7 @@ try {
   check("extensão ativa a caneta na página", started.ok);
   const shadow = 'document.querySelector("vigil-ui")?.shadowRoot';
   await waitFor(page, `!!${shadow}?.querySelector("canvas")`);
-  const box = await page.evaluate(`(() => { const r = document.querySelector('.price').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()`);
+  const box = await page.evaluate(`(() => { const r = document.querySelector('.time').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()`);
   // Draw the same closed stroke a user draws with the mouse.
   for (let i = 0; i <= 48; i++) {
     const angle = i / 48 * Math.PI * 2;
@@ -118,12 +118,12 @@ try {
     if (i === 48) await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
   }
   await waitFor(page, `!!${shadow}?.querySelector(".card .btn.primary:not([disabled])")`);
-  check("caneta reconhece o preço e valida a leitura no servidor", await page.evaluate(`${shadow}.textContent.includes("1.899")`));
+  check("caneta reconhece o horário e valida a leitura no servidor", await page.evaluate(`${shadow}.textContent.includes("19h")`));
   await screenshot(page, join(out, "02-caneta.png"));
   await page.evaluate(`${shadow}.querySelector(".card .btn.primary").click()`);
   await waitFor(page, `${shadow}?.textContent.includes("Ver no painel")`);
-  const price = (await api("/watches")).watches[0];
-  check("caneta salva com seletor e primeira leitura", price.cssSelector && price.lastStatus === "ok");
+  const time = (await api("/watches")).watches[0];
+  check("caneta salva com seletor e primeira leitura", time.cssSelector && time.lastStatus === "ok");
 
   async function createInPanel(mode, label, text) {
     await panel.evaluate('document.querySelector("#new-watch").click()');
@@ -140,10 +140,10 @@ try {
     check(`painel cria alerta: ${mode}`, watch?.lastStatus === "ok");
     return watch;
   }
-  const appears = await createInPanel("text_appears", "Estoque esgotado", "Esgotado");
-  const disappears = await createInPanel("text_disappears", "Estoque disponível", "Últimas 3 unidades");
+  const appears = await createInPanel("text_appears", "Ingressos à venda", "Ingressos à venda");
+  const disappears = await createInPanel("text_disappears", "Fim do aviso de esgotado", "Ingressos esgotados");
   check("primeira leitura não gera notificações", (await api("/changes")).changes.length === 0);
-  html = fixture.replaceAll("1.899", "1.799").replace("Últimas 3 unidades", "Esgotado");
+  html = fixture.replace(">19h<", ">20h30<").replace("Ingressos esgotados", "Ingressos à venda: lote extra");
 
   async function checkInPanel(watch) {
     await panel.evaluate(`location.hash = '#/w/${watch.id}'`);
@@ -152,8 +152,8 @@ try {
     await waitFor(panel, 'document.querySelector(".head-actions .primary")?.textContent.includes("Checar agora")');
     await waitFor(panel, '!!document.querySelector(".timeline .change")');
   }
-  await checkInPanel(price);
-  check("mudança de preço aparece no histórico", (await api(`/watches/${price.id}/changes`)).changes[0]?.kind === "changed");
+  await checkInPanel(time);
+  check("mudança de horário aparece no histórico", (await api(`/watches/${time.id}/changes`)).changes[0]?.kind === "changed");
   await waitFor(panel, 'document.querySelectorAll("#toasts .toast").length === 0');
   await screenshot(panel, join(out, "03-mudanca.png"));
   await panel.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
@@ -176,8 +176,8 @@ try {
   await panel.send("Page.reload");
   await waitFor(panel, 'document.querySelectorAll("#list li").length === 3');
   check("recarregar mantém os alertas salvos", true);
-  await panel.evaluate(`(() => { const q = document.querySelector('#watch-search'); q.value = 'esgotado'; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
-  check("busca encontra um alerta pelo nome", await panel.evaluate('document.querySelectorAll("#list li").length === 1 && document.querySelector("#list").textContent.includes("esgotado")'));
+  await panel.evaluate(`(() => { const q = document.querySelector('#watch-search'); q.value = 'venda'; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
+  check("busca encontra um alerta pelo nome", await panel.evaluate('document.querySelectorAll("#list li").length === 1 && document.querySelector("#list").textContent.includes("à venda")'));
   await panel.evaluate(`(() => { const q = document.querySelector('#watch-search'); q.value = 'nenhumresultado'; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
   check("busca vazia orienta o próximo passo", await panel.evaluate('document.querySelectorAll("#list li").length === 0 && !document.querySelector("#list-empty").hidden'));
   await panel.evaluate(`(() => { const q = document.querySelector('#watch-search'); q.value = ''; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
@@ -208,10 +208,14 @@ try {
   await panel.evaluate('document.querySelector(".watch-menu").open = true; document.querySelector(".menu-delete").click()');
   await panel.evaluate('document.querySelector("#delete-confirm").click()');
   await waitFor(panel, '!document.querySelector("#delete-dialog").open');
-  check("confirmar exclusão remove somente o alerta escolhido", (await api('/watches')).watches.length === 2 && (await fetch(`${base}/api/watches/${disappears.id}`)).status === 404 && (await api(`/watches/${price.id}/changes`)).changes.length === 1);
+  check("confirmar exclusão remove somente o alerta escolhido", (await api('/watches')).watches.length === 2 && (await fetch(`${base}/api/watches/${disappears.id}`)).status === 404 && (await api(`/watches/${time.id}/changes`)).changes.length === 1);
+
+  await sw.evaluate('chrome.storage.local.set({ lastChangeId: 999 })');
+  await sw.evaluate("self.vigilPoll()");
+  check("servidor com banco novo não silencia os próximos avisos", (await sw.evaluate('chrome.storage.local.get("lastChangeId")')).lastChangeId < 999);
 
   httpStatus = 503;
-  const failed = await api(`/watches/${price.id}/check`, {}, "POST");
+  const failed = await api(`/watches/${time.id}/check`, {}, "POST");
   check("HTTP 503 vira erro sem gerar mudança falsa", failed.check.status === "error" && failed.check.change === null);
   check("não houve exceções JavaScript na interface", errors.length === 0);
 } catch (err) {
