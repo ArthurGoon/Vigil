@@ -3,65 +3,154 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vigil: demonstração</title>
-    <meta name="description" content="Marque um trecho de uma página, mude a página e veja o aviso chegar com o antes e o depois." />
+    <title>Vigil: circule um trecho de um site e saiba quando ele mudar</title>
+    <meta name="description" content="Circule um trecho de qualquer página com uma caneta. O Vigil confere por você e avisa quando ele muda, com o antes e o depois. Experimente sem instalar nada." />
+    <meta property="og:title" content="Vigil: marque, durma, acorde sabendo" />
+    <meta property="og:description" content="Circule um trecho de um site. O Vigil confere a noite toda e avisa se ele mudar, com o antes e o depois." />
+    <meta property="og:image" content="https://arthurgoon.github.io/Vigil/capa.png" />
+    <meta property="og:url" content="https://arthurgoon.github.io/Vigil/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#2f1b18" />
     <link rel="icon" href="painel/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="demo.css" />
+    <link rel="preload" href="painel/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="modulepreload" href="vigil.js" />
+    <link rel="modulepreload" href="extensao.js" />
+    <link rel="modulepreload" href="produto.js" />
+    <link rel="modulepreload" href="ceu.js" />
+    <link rel="stylesheet" href="estilo.css" />
   </head>
   <body>
-    <header class="top">
-      <h1>Vigil avisa quando um trecho de uma página muda</h1>
-      <p>Marque o que importa em um site e deixe o programa conferir por você. Teste abaixo, sem instalar nada.</p>
-      <p class="tag"><strong>Demonstração.</strong> O evento é fictício e nada sai do seu navegador. Recarregar a página apaga tudo.</p>
-    </header>
+    <main>
+      <section class="cena" id="cena" data-ato="1" aria-label="Uma noite com o Vigil">
+        <canvas id="fundo" aria-hidden="true"></canvas>
 
-    <ol class="steps">
-      <li id="step-1" class="now">
-        <h2>Marque um trecho</h2>
-        <p>Desenhe um círculo em volta do horário, como faria com uma caneta, e clique em <b>Vigiar</b>.</p>
-        <div class="buttons">
-          <button id="pen" class="main" disabled>Pegar a caneta</button>
-          <button id="show" disabled>Desenhar por mim</button>
-        </div>
-      </li>
-      <li id="step-2">
-        <h2>Mude a página</h2>
-        <p>Faça o papel do dono do site. Cada botão liga e desliga uma alteração.</p>
-        <div class="buttons" id="edits">
-          <button data-edit="time" aria-pressed="false" disabled>Novo horário</button>
-          <button data-edit="tickets" aria-pressed="false" disabled>Lote extra</button>
-          <button data-edit="notice" aria-pressed="false" disabled>Faixa no topo</button>
-          <button data-edit="down" aria-pressed="false" disabled>Site fora do ar</button>
-        </div>
-      </li>
-      <li id="step-3">
-        <h2>Receba o aviso</h2>
-        <p id="status" role="status">O aviso aparece no canto da tela, e o painel guarda o antes e o depois.</p>
-      </li>
-    </ol>
+        <header class="topo">
+          <a class="marca" href="./" aria-label="Vigil, início">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 17.5c-1.6-6.3 4-11.6 11.2-11.4 7 .2 11.6 4.6 10.4 10.4-1.2 6-7.6 9.4-13.6 8.6C8 24.4 4.4 20.6 6 15.2" /><circle cx="16.4" cy="15.6" r="3.8" /></svg>Vigil</a>
+          <nav aria-label="Principal"><a href="#desafio">Engane o vigia</a><a href="#instalar">Instalar</a></nav>
+        </header>
 
-    <main class="screens">
-      <section aria-labelledby="page-title">
-        <h2 id="page-title">O site que você acompanha</h2>
-        <iframe id="page" src="evento.html" title="Página de exemplo de um evento"></iframe>
+        <svg class="arco" id="arco" aria-hidden="true"></svg>
+
+        <div class="texto">
+          <h1 id="titulo"><span data-ato="1">Marque.</span> <span data-ato="2">Durma.</span> <span data-ato="3">Acorde sabendo.</span></h1>
+          <div class="fala" id="fala-1">
+            <p class="apoio">Circule um trecho de um site. O Vigil confere a noite toda e avisa se ele mudar.</p>
+          </div>
+          <div class="fala" id="fala-2" hidden>
+            <p class="relogio" id="relogio">18h00</p>
+            <p class="apoio" id="ronda"></p>
+          </div>
+          <div class="fala" id="fala-3" hidden aria-live="polite">
+            <p class="antes" id="antes"></p>
+            <p class="depois" id="depois"></p>
+            <p class="apoio" id="resumo"></p>
+          </div>
+        </div>
+
+        <div class="janela" id="janela">
+          <div class="abas" role="group" aria-label="Escolha o site"></div>
+          <div class="endereco"><span id="endereco"></span></div>
+          <div class="visor">
+            <iframe id="site" src="sites/show.html" title="Site fictício de exemplo"></iframe>
+            <svg class="tinta" aria-hidden="true"><path id="risco" /><path id="fantasma" /></svg>
+          </div>
+          <div class="penumbra" id="penumbra"></div>
+        </div>
+        <canvas id="frente" aria-hidden="true"></canvas>
+        <div id="lua" class="lua" tabindex="-1" aria-label="Hora da noite">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" /><path d="M10 37C5 19 18 7 35 8c17 1 26 13 22 28-4 14-19 22-33 18C13 51 7 42 11 30" /></svg>
+          <span class="dica">Arraste para rever a noite</span>
+        </div>
+
+        <div class="acoes">
+          <fieldset class="ritmo" id="ritmo" hidden>
+            <legend>Conferir a cada</legend>
+          </fieldset>
+          <button class="grande" id="grande">Fazer eu mesmo</button>
+          <button class="fino" id="outro" hidden>Marcar outro trecho</button>
+          <p class="miudo" id="condicao">Com o computador ligado e o Chrome aberto.</p>
+        </div>
+
+        <p class="nota">Os sites são fictícios e a noite corre acelerada. A caneta, o agendador, a comparação e o texto do aviso são o código do produto.</p>
+        <div class="aviso" id="aviso" hidden></div>
       </section>
-      <section aria-labelledby="panel-title">
-        <h2 id="panel-title">O painel do Vigil</h2>
-        <iframe id="panel" title="Painel do Vigil"></iframe>
+
+      <section class="desafio" id="desafio" aria-labelledby="desafio-titulo">
+        <div class="convite">
+          <h2 id="desafio-titulo">O site é seu. Engane o vigia.</h2>
+          <p class="apoio">Toque nos textos para trocar. O Vigil compara cada leitura com a anterior. Troque o trecho circulado, desfaça antes da próxima checagem e ele não vê.</p>
+        </div>
+        <div class="jogo">
+          <div class="hora">
+            <p class="agora" id="d-hora">8h00</p>
+            <p id="d-falta">Próxima em 60 min</p>
+            <fieldset class="ritmo" id="d-ritmo"><legend>A cada</legend></fieldset>
+            <div class="barra" aria-hidden="true"><i id="d-barra"></i></div>
+          </div>
+          <div class="visor">
+            <iframe id="dono" title="O site fictício, com textos que você pode trocar"></iframe>
+            <svg class="tinta" aria-hidden="true"><path id="d-risco" /></svg>
+          </div>
+          <div class="predio" role="img" aria-label="As quatro etapas de uma checagem, de baixo para cima: agenda, leitura, comparação e aviso">
+            <div class="sala" data-sala="agenda">
+              <div class="dito"><h3>Agenda</h3><p></p></div>
+              <svg class="movel" viewBox="0 0 210 110" aria-hidden="true"><path d="M92 110V80h84v30h-7V87H99v23zM118 80V64h26v16zM186 110l4-22h14l4 22zM197 90c-12-14-14-24-8-34 8 10 10 20 8 34 0-16 3-24 13-28 2 12-2 20-13 28z" /><circle cx="131" cy="30" r="25" /><path class="ponteiro" id="ponteiro-h" d="M131 30V18" /><path class="ponteiro" id="ponteiro-m" d="M131 30V11" /></svg>
+            </div>
+            <div class="sala" data-sala="leitura">
+              <div class="dito"><h3>Leitura</h3><p></p></div>
+              <svg class="movel" viewBox="0 0 210 110" aria-hidden="true"><path d="M66 110V84h130v26h-7V91H73v19zM124 84v-9h-14v-5h46v5h-14v9zM86 14h94v57H86z" /><path class="tela" d="M92 20h82v45H92z" /><path class="linhas" d="M100 30h40M100 40h62M100 50h52" /><path class="varre" d="M92 22h82" /></svg>
+            </div>
+            <div class="sala" data-sala="comparacao">
+              <div class="dito"><h3>Comparação</h3><p></p></div>
+              <div class="folhas"><span></span><b>=</b><span></span></div>
+            </div>
+            <div class="sala" data-sala="aviso">
+              <div class="dito"><h3>Aviso</h3><p></p></div>
+              <svg class="movel" viewBox="0 0 210 110" aria-hidden="true"><path d="M62 0h138v7H62zM76 7h6v103h-6zM180 7h6v103h-6z" /><g class="sino"><path d="M127 7h8v12h-8zM131 15c-19 0-25 15-25 31 0 15-3 22-10 29h70c-7-7-10-14-10-29 0-16-6-31-25-31zM122 79a9 9 0 0 0 18 0z" /></g><g class="toque"><path d="M92 28c-7 11-7 25 0 36M170 28c7 11 7 25 0 36" /></g></svg>
+            </div>
+            <svg class="vigia" id="vigia" viewBox="0 0 46 88" aria-hidden="true"><circle class="clarao" cx="37" cy="52" r="19" /><path d="M11 13h21l3-4-14-6L9 9zM13 14h17v7a8.500 8.500 0 0 1-17 0zM8 36c0-5 5-7 13-7s13 2 13 7l3 8-3 3-4-5v23H12V44l-5 8-4-3zM13 64h7v23h-9zM23 64h7l2 23h-9z" /><path class="lampiao" d="M33 46h8v11h-8z" /></svg>
+          </div>
+          <div class="placar">
+            <p class="fato" id="d-fato" aria-live="polite">O círculo está no trecho vigiado.</p>
+            <dl><div><dt></dt><dd id="d-fora">0</dd></div><div><dt></dt><dd id="d-avisos">0</dd></div><div><dt></dt><dd id="d-enganos">0</dd></div></dl>
+            <div class="chaves"><button id="d-queda" aria-pressed="false">Derrubar o site</button><button id="d-pausa" aria-pressed="false">Parar o relógio</button></div>
+          </div>
+        </div>
+        <div class="rua" aria-hidden="true"></div>
+      </section>
+
+      <section class="instalar" id="instalar" aria-labelledby="instalar-titulo">
+        <h2 id="instalar-titulo">Deixe o Vigil <span class="circulada">acordado<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M62 20C132 2 262 2 286 38c18 32-62 54-152 54C52 92 6 74 12 46 20 20 96 6 170 10" /></svg></span> por você.</h2>
+        <div class="passos">
+          <ol>
+            <li><h3>Ligue o programa</h3><p>Com o <a href="https://nodejs.org">Node</a> 22.13 ou mais novo:</p><pre tabindex="0">git clone https://github.com/ArthurGoon/Vigil.git
+cd Vigil
+npm ci
+npm start</pre></li>
+            <li><h3>Ponha a caneta no Chrome</h3><p>Em <code>chrome://extensions</code>, ative o modo do desenvolvedor, clique em “Carregar sem compactação” e escolha a pasta <code>extension</code>.</p></li>
+            <li><h3>Circule</h3><p>Abra um site, aperte <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>V</kbd> e desenhe em volta do que importa.</p></li>
+          </ol>
+          <div class="franco">
+            <h3>O que é simulado aqui</h3>
+            <p>Os três sites e o relógio. O banco fica na memória e o aviso é um cartão da página. No seu computador, os dados ficam em um arquivo SQLite e o aviso vem do Chrome.</p>
+            <h3>O que ele não faz</h3>
+            <p>Não lê páginas com login, montadas por JavaScript ou que bloqueiam robôs; a caneta avisa antes de salvar. Não confere com o computador desligado. E não vê o que muda e volta entre duas checagens.</p>
+          </div>
+        </div>
+        <a class="grande" href="https://github.com/ArthurGoon/Vigil">Ver o código no GitHub</a>
+        <footer><a href="https://github.com/ArthurGoon">Arthur Gon</a><a href="licencas.txt">Licenças do código</a><a href="fontes/LICENCAS.txt">Licenças das fontes</a></footer>
       </section>
     </main>
 
-    <section class="about">
-      <h2>O que é igual ao produto e o que é simulado</h2>
-      <dl>
-        <div><dt>Igual</dt><dd>A caneta, o painel, a comparação de textos e as regras de aviso são o mesmo código do programa instalado.</dd></div>
-        <div><dt>Simulado</dt><dd>O site é um arquivo de exemplo, os alertas ficam só na memória e o aviso é um cartão nesta tela. No produto, os dados ficam em um banco no seu computador e o aviso vem do Chrome.</dd></div>
-        <div><dt>Adiantado</dt><dd>Aqui a conferência acontece assim que você muda a página. No produto, ela segue o intervalo escolhido, de 5 minutos a 7 dias.</dd></div>
-      </dl>
-      <p><a href="https://github.com/ArthurGoon/Vigil">Código e instalação no GitHub</a> · <a href="licencas.txt">Licenças</a></p>
-    </section>
+    <dialog id="painel" aria-label="Painel do Vigil">
+      <form method="dialog"><p>O painel do produto, com a noite que você acabou de ver.</p><button aria-label="Fechar o painel">Fechar</button></form>
+      <iframe title="Painel do Vigil"></iframe>
+    </dialog>
 
-    <div id="notices" class="notices" role="log" aria-label="Avisos"></div>
-    <script type="module" src="demo.js"></script>
+    <script type="module" src="principal.js"></script>
+    <script type="module" src="desafio.js"></script>
   </body>
 </html>

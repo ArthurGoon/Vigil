@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recife para Lisboa na Vento Norte</title>
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face { font-family: "Voo"; src: url("../fontes/lato-regular.woff2") format("woff2"); font-weight: 400; }
+      @font-face { font-family: "Voo"; src: url("../fontes/lato-black.woff2") format("woff2"); font-weight: 900; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { height: 100%; }
+      body { display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; background: #dff0e6; color: #10382f; font: 400 16px/1.35 "Voo", sans-serif; }
+      .faixa { background: #10382f; color: #dff0e6; padding: 7px 44px; }
+      .topo { display: flex; justify-content: space-between; padding: 14px 44px 0; position: relative; }
+      .casa { font-weight: 900; font-size: 19px; }
+      svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      main { position: relative; padding: 2vh 44px 32px; display: flex; flex-direction: column; justify-content: space-between; }
+      h1 { position: relative; font-weight: 900; font-size: clamp(40px, 12.5vh, 74px); line-height: 0.95; letter-spacing: -0.035em; }
+      h1 span { display: block; width: fit-content; }
+      .datas { position: relative; margin-top: 8px; font-size: 18px; width: fit-content; }
+      .voo { position: relative; }
+      .detalhe { width: fit-content; }
+      .preco { width: fit-content; font-weight: 900; font-size: clamp(38px, 12vh, 70px); line-height: 1; letter-spacing: -0.03em; margin-top: 12px; }
+      .outros { position: absolute; right: 44px; bottom: 32px; display: grid; gap: 6px; text-align: right; }
+      .outros p { background: #fff; padding: 8px 14px; border-radius: 4px; }
+      .outros b { font-weight: 900; }
+      @media (max-width: 560px) {
+        body { font-size: 15px; } .faixa { padding: 5px 24px; } .topo { padding: 9px 24px 0; } main { padding: 6px 24px 14px; justify-content: flex-start; }
+        svg { left: 22%; top: 34%; width: 78%; height: 52%; } h1 { font-size: 39px; } .datas { font-size: 16px; margin-top: 5px; } .voo { margin-top: 10px; } .preco { font-size: 40px; }
+        .outros { left: 24px; right: 24px; bottom: 12px; grid-template-columns: 1fr 1fr; text-align: left; } .outros p { padding: 6px 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="faixa" data-testid="faixa">Bagagem de mão incluída em todas as tarifas</p>
+    <div class="topo"><p class="casa" data-testid="casa">Vento Norte</p><p class="menu" data-testid="menu">Ofertas da semana</p></div>
+    <main>
+      <svg viewBox="0 0 800 420" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+        <path d="M470 330C500 120 620 40 735 70" fill="none" stroke="#10382f" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round" />
+        <circle cx="470" cy="330" r="8" fill="#10382f" /><circle cx="735" cy="70" r="15" fill="none" stroke="#10382f" stroke-width="2.5" /><circle cx="735" cy="70" r="7" fill="#10382f" />
+        <path d="M0-34C5-34 7-22 7-12L38 10v8L7 9 5 27l10 8v6L0 37l-15 4v-6l10-8L-7 9l-31 9v-8L-7-12C-7-22-5-34 0-34Z" fill="#10382f" transform="translate(549 143) rotate(43) scale(1.15)" />
+      </svg>
+      <div>
+        <h1 aria-label="Recife para Lisboa"><span data-testid="origem">Recife</span><span data-testid="destino">para Lisboa</span></h1>
+        <p class="datas" data-testid="datas">De 3 a 17 de fevereiro, ida e volta</p>
+      </div>
+      <div class="voo">
+        <p class="detalhe" data-testid="detalhe">Voo direto, 7h40 de viagem</p>
+        <p class="preco" data-testid="preco">R$ 4.380</p>
+      </div>
+      <div class="outros">
+        <p data-testid="outro-1">Recife para Santiago, R$ 2.190</p>
+        <p data-testid="outro-2">Recife para Belém, R$ 640</p>
+      </div>
+    </main>
+  </body>
+</html>

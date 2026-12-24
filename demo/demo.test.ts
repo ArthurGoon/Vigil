@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 
 process.env.VIGIL_CHECK_COOLDOWN = "0";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -12,6 +13,9 @@ const { PageCache } = await import("../src/domain/probe.js");
 const { Store } = await import("../src/db/store.js");
 // @ts-expect-error plain JS without types
 const { build } = await import("./build.mjs");
+// @ts-expect-error plain JS without types
+const { SITES } = await import("./site/sites.js");
+const { MemoryStore } = await import("./memory-store.js");
 const published = await import(join(root, "docs/vigil.js"));
 
 type Request = (path: string, init?: RequestInit) => Response | Promise<Response>;
@@ -101,12 +105,87 @@ describe("demonstração publicada", () => {
     assert.deepEqual(changes.map((c) => c.kind), ["changed", "changed", "appeared", "disappeared", "changed", "changed"]);
   });
 
+  it("o agendador escolhe os mesmos alertas que o do servidor", () => {
+    const real = new Store(":memory:");
+    const memory = new MemoryStore();
+    const start = new Date("2027-01-01T18:00:00Z");
+    const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+    for (const store of [real, memory]) {
+      for (const minutes of [30, 5, 60, 10]) {
+        const watch = { url, label: "x", cssSelector: null, targetText: "x", monitorMode: "text_changed" as const, intervalMinutes: 60, webhookUrl: null, isActive: true };
+        const { id } = store.insertWatch(watch, start);
+        store.updateWatch(id, { nextCheckAt: at(minutes).toISOString() });
+      }
+      store.updateWatch(4, { isActive: false });
+    }
+    for (const [limit, minutes, skip] of [[3, 0, []], [1, 31, []], [3, 31, [1]], [3, 32, []], [3, 90, []], [0, 90, []]] as const) {
+      const [a, b] = [real, memory].map((store) => store.claimDue(limit, 120, at(minutes), [...skip]).map((w) => [w.id, w.nextCheckAt]));
+      // SQLite returns the claimed rows in table order.
+      assert.deepEqual(b!.sort(), a!.sort());
+    }
+    real.close();
+  });
+
+  it("a noite acelerada segue o intervalo e avisa na primeira checagem depois da mudança", async () => {
+    const start = Date.parse("2027-01-01T18:00:00Z");
+    const minutes = (n: number) => start + n * 60_000;
+    const night = async (intervalMinutes: number) => {
+      let now = start;
+      const go = (time: number) => published.setClock((now = time));
+      go(start);
+      const demo = published.createDemo(async () => ({ html: now >= minutes(582) ? event.replace(">19h<", ">20h30<") : event, httpStatus: 200, finalUrl: url }));
+      const body = JSON.stringify({ url, cssSelector: 'div[data-testid="time"]', targetText: "19h", intervalMinutes });
+      await demo.request("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body });
+      const checks: number[] = [];
+      for (let next = demo.nextCheck(); next <= minutes(780); next = demo.nextCheck()) {
+        go(next);
+        await demo.runDue();
+        checks.push((next - start) / 60_000);
+      }
+      const { changes } = await (await demo.request("/api/changes")).json();
+      published.setClock(null);
+      await demo.stop();
+      return { checks: checks.length, first: checks[0], alerts: changes.map((c: { createdAt: string }) => (Date.parse(c.createdAt) - start) / 60_000) };
+    };
+    assert.deepEqual(await night(60), { checks: 13, first: 60, alerts: [600] });
+    assert.deepEqual(await night(5), { checks: 156, first: 5, alerts: [585] });
+    assert.deepEqual(await night(360), { checks: 2, first: 360, alerts: [720] });
+  });
+
+  it("todo texto dos sites fictícios pode ser trocado, e os trechos da história existem", () => {
+    for (const [id, site] of Object.entries(SITES) as [string, { arquivo: string; endereco: string; principal: string; fora: string; textos: Record<string, string> }][]) {
+      const texts = new Map<string, string>();
+      const walk = (node: DefaultTreeAdapterTypes.Node, name: string | null) => {
+        if ("tagName" in node && ["style", "title", "svg", "script"].includes(node.tagName)) return;
+        const own = "attrs" in node ? (node.attrs.find((a) => a.name === "data-testid")?.value ?? name) : name;
+        if ("value" in node && node.value.trim()) {
+          assert.ok(own, `${id}: "${node.value.trim()}" sem nome`);
+          texts.set(`[data-testid="${own}"]`, node.value.trim());
+        }
+        if ("childNodes" in node) for (const child of node.childNodes) walk(child, own);
+      };
+      walk(parse(readFileSync(join(root, "demo", site.arquivo), "utf8")), null);
+      assert.deepEqual([...texts.keys()].sort(), Object.keys(site.textos).sort(), id);
+      for (const [selector, after] of Object.entries(site.textos)) assert.notEqual(texts.get(selector), after);
+      assert.ok(texts.has(site.principal) && texts.has(site.fora) && site.principal !== site.fora);
+      assert.match(new URL(site.endereco).hostname, /\.example$/);
+    }
+  });
+
   it("não busca nada em outros sites", () => {
-    const site = join(root, "docs");
-    for (const file of ["index.html", "demo.js", "demo.css", "painel/index.html", "painel/style.css"]) {
-      const text = readFileSync(join(site, file), "utf8").replace(/<a href="https:\/\/github\.com[^>]*>/g, "").replace(/placeholder="[^"]*"/g, "").replace(/http:\/\/www\.w3\.org\/\S*/g, "");
+    const docs = join(root, "docs");
+    const files = readdirSync(docs, { recursive: true, encoding: "utf8" }).filter((f) => /\.(html|css|js)$/.test(f) && !["vigil.js", "extensao.js", "caneta.js"].includes(f));
+    assert.ok(files.length >= 14);
+    for (const file of files) {
+      const text = readFileSync(join(docs, file), "utf8")
+        .replace(/<a (class="[^"]*" )?href="https:\/\/(github\.com|nodejs\.org)[^>]*>/g, "")
+        .replace(/<meta property="og:[^>]*>/g, "")
+        .replace(/git clone https:\S*/g, "")
+        .replace(/https:\/\/\w+\.example/g, "")
+        .replace(/placeholder="[^"]*"/g, "")
+        .replace(/http:\/\/www\.w3\.org\/\S*/g, "");
       assert.doesNotMatch(text, /https?:\/\//, file);
     }
-    assert.ok(readdirSync(site).includes(".nojekyll"));
+    assert.ok(existsSync(join(docs, ".nojekyll")));
   });
 });

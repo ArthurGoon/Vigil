@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agenda da Clínica Jacarandá</title>
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face { font-family: "Flor"; src: url("../fontes/noto-serif-display-bold.woff2") format("woff2"); font-weight: 700; }
+      @font-face { font-family: "Folha"; src: url("../fontes/lato-regular.woff2") format("woff2"); font-weight: 400; }
+      @font-face { font-family: "Folha"; src: url("../fontes/lato-black.woff2") format("woff2"); font-weight: 900; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { height: 100%; }
+      body { display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; background: #d9cff2; color: #33204a; font: 400 16px/1.35 "Folha", sans-serif; }
+      .faixa { background: #33204a; color: #eee8fb; padding: 7px 44px; }
+      .topo { display: flex; justify-content: space-between; padding: 14px 44px 0; position: relative; }
+      .casa { font-weight: 900; font-size: 18px; }
+      svg { position: absolute; right: 0; bottom: 0; height: 122%; width: 52%; }
+      main { position: relative; padding: 2vh 44px 34px; display: flex; flex-direction: column; justify-content: space-between; }
+      h1 { position: relative; font: 700 clamp(38px, 12vh, 70px)/0.98 "Flor", serif; letter-spacing: -0.02em; width: fit-content; }
+      .quem { position: relative; margin-top: 10px; font-size: 18px; width: fit-content; }
+      .vaga { position: relative; }
+      .rotulo { width: fit-content; }
+      .data { width: fit-content; font: 700 clamp(34px, 10.5vh, 62px)/1.05 "Flor", serif; letter-spacing: -0.015em; margin-top: 12px; }
+      @media (max-width: 560px) {
+        body { font-size: 15px; } .faixa { padding: 5px 24px; } .topo { padding: 9px 24px 0; } main { padding: 6px 24px 14px; justify-content: flex-start; }
+        h1 { font-size: 40px; } .quem { font-size: 16px; margin-top: 5px; } .vaga { margin-top: 14px; } .data { font-size: 36px; }
+        svg { height: 62%; width: 62%; }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="faixa" data-testid="faixa">Traga um documento com foto</p>
+    <div class="topo"><p class="casa" data-testid="casa">Clínica Jacarandá</p><p class="menu" data-testid="menu">Agenda on-line</p></div>
+    <main>
+      <svg viewBox="0 0 420 430" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+        <path d="M262 430c4-70-2-112-10-150M256 330c-26-34-52-52-84-62M254 296c22-42 48-66 82-82" fill="none" stroke="#33204a" stroke-width="15" stroke-linecap="round" />
+        <g fill="#8a63c9"><circle cx="170" cy="222" r="62" /><circle cx="262" cy="150" r="88" /><circle cx="350" cy="196" r="66" /></g>
+        <g fill="#a986dd"><circle cx="216" cy="196" r="46" /><circle cx="308" cy="118" r="44" /><circle cx="312" cy="222" r="38" /></g>
+        <g fill="#8a63c9"><ellipse cx="120" cy="404" rx="13" ry="6" /><ellipse cx="186" cy="416" rx="13" ry="6" /><ellipse cx="338" cy="408" rx="13" ry="6" /><ellipse cx="386" cy="420" rx="11" ry="5" /><ellipse cx="228" cy="400" rx="9" ry="4" /></g>
+      </svg>
+      <div>
+        <h1 data-testid="titulo">Dermatologia</h1>
+        <p class="quem" data-testid="quem">Consulta com a Dra. Helena Prado</p>
+      </div>
+      <div class="vaga">
+        <p class="rotulo" data-testid="rotulo">Próximo horário livre na agenda</p>
+        <p class="data" data-testid="data">12 de agosto</p>
+      </div>
+    </main>
+  </body>
+</html>

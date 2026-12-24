@@ -1,7 +1,7 @@
 // Gera docs/ (GitHub Pages) a partir do código do produto. `build()` devolve os
 // arquivos em memória; o teste compara com o que está em docs/.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
 
@@ -9,7 +9,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path));
 const text = (path) => read(path).toString("utf8");
 
-/** A demonstração tem fundo branco sempre: desliga o modo escuro do painel e da caneta. */
+/** Todos os arquivos de uma pasta, com o caminho que terão em docs/. */
+const folder = (path, prefix = "") =>
+  Object.fromEntries(
+    readdirSync(join(root, path), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(join(root, path), join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+      .map((name) => [`${prefix}${name}`, read(`${path}/${name}`)])
+  );
+
+/** Os sites da demonstração são papel claro: desliga o modo escuro do painel e da caneta. */
 const lightOnly = (source) => source.replaceAll("(prefers-color-scheme: dark)", "not all");
 
 export async function build() {
@@ -19,7 +28,9 @@ export async function build() {
     entryPoints: ["demo/core.ts"],
     platform: "browser",
     alias: { "node:crypto": "./demo/crypto.ts" },
+    inject: ["demo/clock.ts"],
     define: { "process.env": '{"VIGIL_CHECK_COOLDOWN":"0"}' },
+    pure: ["console.log"],
   });
   const background = await esbuild.build({
     ...common,
@@ -40,10 +51,8 @@ export async function build() {
 
   return {
     ".nojekyll": Buffer.from(""),
-    "index.html": read("demo/site/index.html"),
-    "demo.css": read("demo/site/demo.css"),
-    "demo.js": read("demo/site/demo.js"),
-    "evento.html": read("fixtures/demo/evento.html"),
+    ...folder("demo/site"),
+    ...folder("demo/sites", "sites/"),
     "vigil.js": Buffer.from(core.outputFiles[0].contents),
     "extensao.js": Buffer.from(background.outputFiles[0].contents),
     "caneta.js": Buffer.from(pen.code),
@@ -51,7 +60,7 @@ export async function build() {
     "painel/index.html": Buffer.from(
       text("web/index.html").replace('<script type="module" src="app.js">', '<script src="ponte.js"></script>\n    <script type="module" src="app.js">')
     ),
-    "painel/ponte.js": read("demo/site/ponte.js"),
+    "painel/ponte.js": read("demo/ponte.js"),
     "painel/app.js": read("web/app.js"),
     "painel/style.css": Buffer.from(lightOnly(text("web/style.css"))),
     "painel/favicon.svg": read("web/favicon.svg"),
