@@ -47,11 +47,9 @@ O programa abre endereços que vêm de fora, então cada um é tratado como susp
 
 ## Limites
 
-- **Páginas montadas por JavaScript, com login ou que bloqueiam robôs** podem não ser lidas. Ao marcar um trecho que já está na tela, a extensão avisa antes de salvar. Ao esperar um texto novo, ela não tem como saber.
+- **Páginas com login, montadas por JavaScript ou que bloqueiam robôs** podem não ser lidas. Ao marcar um trecho que já está na tela, a extensão avisa antes de salvar.
 - **Trechos que mudam sozinhos,** como relógio, contador ou anúncio, geram avisos a cada conferência. Marque um trecho menor.
-- **Troca de layout** pode fazer o elemento marcado deixar de existir. O painel mostra o erro até você marcar de novo.
 - **O computador precisa estar ligado** com o Vigil rodando, e o Chrome aberto para os avisos.
-- **Uso contínuo por vários dias** em sites reais ainda não foi medido.
 
 ## Rodar
 
