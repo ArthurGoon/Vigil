@@ -1,4 +1,4 @@
-// Abre a demonstração de docs/ no Chrome, em tela de computador e de celular, e percorre o que um visitante faria.
+// Abre a demonstração de docs/ no Chrome, em tela de computador e de celular, e percorre o que um visitante faria: a noite, a caneta, o painel e o desafio.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -9,8 +9,9 @@ import { CHROME_CANDIDATES, launchChrome, navigate, screenshot } from "./cdp.mjs
 
 const docs = resolve(dirname(fileURLToPath(import.meta.url)), "../docs");
 const out = mkdtempSync(join(tmpdir(), "vigil-demo-"));
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 const server = createServer((req, res) => {
+  if (req.url === "/favicon.ico") return res.writeHead(204).end(); // o Chrome pede ao abrir a página de texto
   let path = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/Vigil/, "");
   if (path.endsWith("/")) path += "index.html";
   const file = join(docs, path);
@@ -36,86 +37,171 @@ browser.on((m) => {
   if (m.method === "Network.requestWillBeSent" && !/^(data|blob):/.test(m.params.request.url) && !m.params.request.url.startsWith(origin)) problems.push(`pedido externo: ${m.params.request.url}`);
 });
 
-const SITE = 'document.querySelector("#page").contentDocument';
-const PANEL = 'document.querySelector("#panel").contentDocument';
+const SITE = 'document.querySelector("#site").contentDocument';
 const CARD = `${SITE}.querySelector("vigil-ui")?.shadowRoot.querySelector(".card")`;
+const text = (sel) => `document.querySelector(${JSON.stringify(sel)}).textContent`;
+const click = (sel) => `document.querySelector(${JSON.stringify(sel)}).click()`;
+const shown = (sel) => `!document.querySelector(${JSON.stringify(sel)}).hidden`;
+const act = (n) => `document.querySelector("#cena").dataset.ato === "${n}"`;
 
-async function visit(name, width, height, mobile, draw) {
-  const page = await browser.openPage(`${origin}/Vigil/evento.html`, { width, height });
+async function open(name, width, height, { mobile = false, reduced = false } = {}) {
+  const page = await browser.openPage(`${origin}/Vigil/licencas.txt`, { width, height });
   for (const domain of ["Runtime", "Log", "Network"]) await page.send(`${domain}.enable`);
   await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
   await page.send("Emulation.setScrollbarsHidden", { hidden: true });
+  if (reduced) await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await navigate(page, `${origin}/Vigil/`);
   const is = (expr) => page.evaluate(expr);
-  const waitFor = async (expr) => {
-    for (const until = Date.now() + 10_000; Date.now() < until; await sleep(60)) if (await is(expr)) return;
+  const waitFor = async (expr, ms = 25_000) => {
+    for (const until = Date.now() + ms; Date.now() < until; await sleep(40)) if (await is(expr)) return;
     throw new Error(`${name}: esperando ${expr}\n${problems.join("\n")}`);
   };
-  const status = () => is('document.querySelector("#status").textContent');
-  const edit = async (key, expected) => {
-    await is(`document.querySelector('[data-edit="${key}"]').click()`);
-    await waitFor(`document.querySelector("#status").textContent.includes(${JSON.stringify(expected)})`);
+  return {
+    page,
+    is,
+    waitFor,
+    ok: async (what, expr) => check(`${name}: ${what}`, typeof expr === "string" ? await is(expr) : expr),
+    photo: (n) => screenshot(page, join(out, `${name}-${n}.png`)),
+    fits: () => is("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+    async close() {
+      check(`${name}: sem erro no console nem pedido externo`, problems.length === 0);
+      await browser.send("Target.closeTarget", { targetId: page.targetId });
+    },
   };
-  const fits = (doc) => is(`${doc}.documentElement.scrollWidth <= ${doc}.documentElement.clientWidth`);
-
-  await waitFor('!document.querySelector("#pen").disabled');
-  await waitFor(`!!${PANEL}?.querySelector(".welcome")`);
-  check(`${name}: abre com o painel vazio e sem rolagem lateral`, (await fits("document")) && (await fits(PANEL)) && (await fits(SITE)));
-  await screenshot(page, join(out, `${name}-1-inicio.png`));
-
-  await draw(page, is, waitFor);
-  await waitFor(`!!${CARD}?.querySelector(".btn.primary:not([disabled])")`);
-  check(`${name}: a caneta reconhece o horário`, await is(`${CARD}.querySelector(".preview").textContent.includes("19h")`));
-  await screenshot(page, join(out, `${name}-2-caneta.png`));
-  await is(`${CARD}.querySelector(".btn.primary").click()`);
-  await waitFor('!document.querySelector(\'[data-edit="time"]\').disabled');
-  check(`${name}: a primeira leitura não gera aviso`, await is('document.querySelectorAll(".notice").length === 0'));
-
-  await edit("notice", "continua igual");
-  check(`${name}: mudança fora do trecho não gera aviso`, await is('document.querySelectorAll(".notice").length === 0'));
-  await edit("down", "não respondeu");
-  check(`${name}: site fora do ar vira erro, não mudança`, await is('document.querySelectorAll(".notice").length === 0'));
-  await edit("down", "continua igual");
-  await edit("time", "o aviso chegou");
-  check(`${name}: o aviso traz o antes e o depois`, (await is('document.querySelector(".notice").textContent')).includes("“19h” virou “20h30”"));
-  await sleep(1500);
-  await screenshot(page, join(out, `${name}-3-aviso.png`));
-  await is('document.querySelector(".notice .open").click()');
-  await waitFor(`${PANEL}.querySelector(".diff ins")?.textContent === "20h30" && ${PANEL}.querySelector(".diff del")?.textContent === "19h"`);
-  await sleep(1500);
-  check(`${name}: o painel mostra o antes e o depois, já na parte visível`, (await fits(PANEL)) && (await is(`(() => { const r = ${PANEL}.querySelector(".diff").getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.querySelector("#panel").clientHeight; })()`)));
-  await screenshot(page, join(out, `${name}-4-painel.png`));
-
-  // Extremos: cliques em sequência, tudo ligado, alerta apagado.
-  await is('for (let i = 0; i < 6; i++) document.querySelector(\'[data-edit="time"]\').click()');
-  await sleep(1200);
-  await is('document.querySelector(\'[data-edit="tickets"]\').click(); document.querySelector(\'[data-edit="down"]\').click()');
-  await waitFor('document.querySelector("#status").textContent.includes("não respondeu")');
-  check(`${name}: no máximo três avisos na tela`, await is('document.querySelectorAll(".notice").length <= 3'));
-  await is(`${PANEL}.querySelector(".menu-delete").click(); ${PANEL}.querySelector("#delete-confirm").click()`);
-  await waitFor(`!!${PANEL}.querySelector(".welcome")`);
-  await edit("down", "Nenhum alerta ativo");
-  check(`${name}: sem alertas, a tela diz o que fazer`, (await status()).includes("Marque um trecho"));
-  check(`${name}: sem erro no console nem pedido externo`, problems.length === 0);
 }
 
-const drawWithMouse = async (page, is, waitFor) => {
-  await is('document.querySelector("#pen").click()');
-  await waitFor(`!!${SITE}.querySelector("vigil-ui")?.shadowRoot.querySelector("canvas")`);
-  await sleep(700);
-  const box = await is(`(() => { const f = document.querySelector("#page").getBoundingClientRect(); const d = ${SITE}; const g = d.createRange(); g.selectNodeContents(d.querySelector(".time")); const r = g.getBoundingClientRect(); return { x: f.x + 1 + r.x + r.width / 2, y: f.y + 1 + r.y + r.height / 2, w: r.width / 2 + 14, h: r.height / 2 + 5 }; })()`);
+/** Desenha em volta de um elemento do site com o mouse de verdade. */
+async function circle({ page, is }, selector) {
+  const b = await is(`(() => { const f = document.querySelector("#site").getBoundingClientRect(), d = ${SITE}, g = d.createRange(); g.selectNodeContents(d.querySelector('${selector}')); const r = g.getBoundingClientRect(); return { x: f.x + r.x + r.width / 2, y: f.y + r.y + r.height / 2, w: r.width / 2 + 12, h: r.height / 2 + 5 }; })()`);
   for (let i = 0; i <= 30; i++) {
     const a = (i / 30) * Math.PI * 2;
-    const at = { x: box.x + box.w * Math.cos(a), y: box.y + box.h * Math.sin(a), button: "left" };
-    await page.send("Input.dispatchMouseEvent", { type: i === 0 ? "mousePressed" : "mouseMoved", ...at, buttons: 1, clickCount: 1 });
-    if (i === 30) await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, buttons: 0, clickCount: 1 });
+    const at = { x: b.x + b.w * Math.cos(a), y: b.y + b.h * Math.sin(a), button: "left", clickCount: 1 };
+    await page.send("Input.dispatchMouseEvent", { type: i ? "mouseMoved" : "mousePressed", ...at, buttons: 1 });
+    if (i === 30) await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, buttons: 0 });
   }
-};
-const drawForMe = (_page, is) => is('document.querySelector("#show").click()');
+}
+
+async function key({ page }, name) {
+  for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: name, code: name });
+}
+
+/** Clica em Vigiar na ficha da caneta e pula a noite. */
+async function watchAndWake(v) {
+  await v.waitFor(`!!${CARD}?.querySelector(".btn.primary:not([disabled])")`);
+  await v.is(`${CARD}.querySelector(".btn.primary").click()`);
+  await v.waitFor(`${act(2)} && ${text("#relogio")} !== "18h00"`);
+  await v.is(click("#grande"));
+  await v.waitFor(act(3));
+}
+
+async function desktop() {
+  const v = await open("computador", 1240, 800);
+  const { is, waitFor, ok } = v;
+  await waitFor(act(2));
+  await waitFor(`${text("#ronda")}.includes("longe do seu círculo")`);
+  await ok("mudança fora do círculo não gera aviso", 'document.querySelector("#aviso").hidden');
+  await waitFor(act(3));
+  await waitFor(shown("#aviso"));
+  await ok("a abertura roda sozinha e termina com o aviso certo", `${text("#aviso")}.includes("“Esgotado” virou “38 lugares, R$ 60”")`);
+  await ok("de hora em hora são 13 checagens e 18 minutos de atraso", `${text("#resumo")}.includes("18 minutos depois, com 13 checagens e 1 aviso")`);
+  await ok("sem rolagem lateral", await v.fits());
+  await v.photo("1-manha");
+
+  await is('document.querySelector("#lua").focus()');
+  await key(v, "Home");
+  await ok("a lua volta ao começo pelo teclado", `${text("#relogio")} === "18h00" && ${SITE}.querySelector("[data-testid=lugares]").textContent === "Esgotado"`);
+  await key(v, "ArrowRight");
+  await ok("a seta anda uma checagem", 'document.querySelector("#lua").getAttribute("aria-valuenow") === "1"');
+  await key(v, "End");
+  await ok("o fim mostra de novo a manhã", `${shown("#fala-3")} && ${SITE}.querySelector("[data-testid=lugares]").textContent === "38 lugares, R$ 60"`);
+
+  await is(click("#aviso button"));
+  const PANEL = 'document.querySelector("#painel iframe").contentDocument';
+  await waitFor(`${PANEL}?.querySelector(".diff ins")?.textContent.includes("38 lugares")`);
+  await ok("o aviso abre o painel com o antes e o depois", `document.querySelector("#painel").open && ${PANEL}.querySelector(".diff del").textContent.includes("Esgotado")`);
+  await v.photo("2-painel");
+  await is(click("#painel button"));
+
+  await is(click(".abas button:nth-child(2)"));
+  await waitFor(`${act(1)} && ${text("#grande")} === "Circule por mim"`);
+  await circle(v, "[data-testid=preco]");
+  await waitFor(`!!${CARD}`);
+  await ok("a caneta reconhece o preço circulado com o mouse", `${CARD}.querySelector(".preview").textContent.includes("4.380")`);
+  await v.photo("3-caneta");
+  await watchAndWake(v);
+  await ok("o preço traz o antes e o depois", `${text("#antes")} === "R$ 4.380" && ${text("#depois")} === "R$ 2.790"`);
+  for (const [minutes, summary] of [[5, "3 minutos depois, com 156 checagens"], [1440, "14 horas e 18 min depois, com 1 checagem"]]) {
+    await is(click(`#ritmo input[value="${minutes}"]`));
+    await waitFor(`${act(3)} && ${text("#resumo")}.includes("${summary}")`);
+    await ok(`intervalo de ${minutes} minutos: ${summary}`, true);
+  }
+
+  await ok("o trecho circulado segue para o desafio", 'document.querySelector("#dono").src.endsWith("passagem.html")');
+  await challenge(v, "preco");
+  await v.close();
+}
+
+/** Trocar fora, trocar dentro, enganar e derrubar o site. */
+async function challenge({ is, waitFor, ok, photo, fits }, id) {
+  const flip = `document.querySelector("#dono").contentDocument.querySelector("[data-testid=${id}]").click()`;
+  const says = (part) => waitFor(`${text("#d-fato")}.includes(${JSON.stringify(part)})`);
+  await is('document.documentElement.style.scrollBehavior = "auto"; document.querySelector(".jogo").scrollIntoView()');
+  await says("Ninguém é acordado");
+  await ok("desafio: trocar fora do círculo não acorda ninguém", `${text("#d-avisos")} === "0"`);
+  await is(flip);
+  await says("Pego às");
+  await ok("desafio: trocar dentro gera um aviso", `${text("#d-avisos")} === "1"`);
+  await photo("4-desafio");
+  await sleep(700);
+  await is(flip);
+  await sleep(600);
+  await is(flip);
+  await says("Você enganou o vigia");
+  await ok("desafio: trocar e desfazer entre duas checagens passa despercebido", `${text("#d-avisos")} === "1" && ${text("#d-enganos")} === "1"`);
+  await is(click("#d-queda"));
+  await says("Erro não é mudança");
+  await ok("desafio: site fora do ar vira erro, não aviso", `${text("#d-avisos")} === "1"`);
+  await is(click("#d-queda"));
+  await is(click("#d-pausa"));
+  await sleep(150);
+  const paused = await is(text("#d-hora"));
+  await sleep(500);
+  await ok("desafio: o relógio para", `${text("#d-hora")} === ${JSON.stringify(paused)}`);
+  await ok("sem rolagem lateral no fim", await fits());
+}
+
+async function phone() {
+  const v = await open("celular", 390, 844, { mobile: true });
+  const { is, waitFor, ok } = v;
+  await waitFor(`${act(1)} && !!${SITE}.querySelector("vigil-ui")`);
+  await ok("abre sem rolagem lateral", await v.fits());
+  await is(click(".abas button:nth-child(3)"));
+  await waitFor(`${text("#grande")} === "Pegar a caneta" || ${text("#grande")} === "Circule por mim"`);
+  await is(`(async () => { const b = document.querySelector("#grande"); if (b.textContent === "Pegar a caneta") b.click(); })()`);
+  await waitFor(`${text("#grande")} === "Circule por mim"`);
+  await is(click("#grande"));
+  await waitFor(`!!${CARD}?.querySelector(".btn.primary:not([disabled])")`);
+  await v.photo("1-caneta");
+  await watchAndWake(v);
+  await ok("a data da consulta traz o antes e o depois", `${text("#antes")} === "12 de agosto" && ${text("#depois")} === "5 de janeiro"`);
+  await ok("sem rolagem lateral de manhã", await v.fits());
+  await v.photo("2-manha");
+  await challenge(v, "data");
+  await v.close();
+}
+
+async function reduced() {
+  const v = await open("sem animação", 1240, 800, { reduced: true });
+  await v.waitFor(`${act(3)} && ${shown("#aviso")}`, 8000);
+  await v.ok("a história já aparece no estado final", `${text("#depois")} === "38 lugares, R$ 60"`);
+  await v.photo("1-final");
+  await v.close();
+}
 
 try {
-  await visit("computador", 1240, 1000, false, drawWithMouse);
-  await visit("celular", 390, 844, true, drawForMe);
+  await desktop();
+  await phone();
+  await reduced();
 } catch (err) {
   console.error(err, problems);
   process.exitCode = 1;
