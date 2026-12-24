@@ -254,7 +254,7 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
   .acoes { margin: 0; } .grande { width: 100%; } .miudo { font-size: 15px; }
   .aviso { grid-area: janela; position: relative; inset: auto; align-self: start; margin: 46px 6px 0; width: auto; }
   .grande { order: -1; }
-  .lua { width: 50px; height: 50px; margin: -25px 0 0 -25px; } .lua .dica { inset: calc(100% - 4px) 0 auto auto; transform: none; animation: none; font-size: 14px; padding: 2px 10px; }
+  .lua { width: 50px; height: 50px; margin: -25px 0 0 -25px; } .lua .dica { inset: calc(100% + 1px) 0 auto auto; transform: none; animation: none; font-size: 14px; padding: 2px 10px; }
   .arco text { font-size: 14px; }
   .nota { font-size: 14px; line-height: 1.35; padding: 0 0 8px; }
 }
@@ -270,7 +270,7 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
   .movel { grid-area: movel; width: 84px; height: 48px; margin-left: -16px; }
   .folhas { grid-area: movel; width: 66px; grid-template-columns: 1fr 18px 1fr; } .folhas span { height: 36px; font-size: 0; } .folhas b { font-size: 19px; }
   .placar { grid-template-columns: minmax(0, 1fr); padding: 14px 0 30px; } .fato { font-size: 21px; }
-  .passos { gap: 36px; } .passos li { grid-template-columns: 44px minmax(0, 1fr); } .passos li::before { font-size: 42px; } .instalar pre { font-size: 14px; padding: 14px; }
+  .passos { gap: 36px; } .passos li { grid-template-columns: 44px minmax(0, 1fr); } .passos li::before { font-size: 42px; } .instalar pre { font-size: 14px; padding: 14px; white-space: pre-wrap; } .passos li > pre { grid-column: 1 / -1; }
   .placar dl { gap: 4px 18px; } .placar dt { font-size: 15px; }
   dialog p { display: none; } dialog form { justify-content: flex-end; }
   footer a { padding: 7px 0; }
