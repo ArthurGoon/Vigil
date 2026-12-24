@@ -50,7 +50,6 @@ function irPara(ato) {
   cena.dataset.ato = ato;
   for (const n of [1, 2, 3]) $(`#fala-${n}`).hidden = n !== ato;
   $("#ritmo").hidden = $("#outro").hidden = ato !== 3;
-  $("#condicao").hidden = ato !== 1;
   if (ato !== 3) {
     $("#aviso").hidden = true;
     $("#aviso").style.visibility = "";

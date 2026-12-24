@@ -77,7 +77,7 @@ a { color: inherit; }
 h1 { font-size: clamp(62px, 5.75vw, 92px); margin-left: -0.05em; }
 h1 span { display: block; width: fit-content; transform-origin: 0 0; transition: opacity 0.4s; }
 [data-ato="2"] h1, [data-ato="3"] h1 { font-size: 21px; line-height: 1.2; letter-spacing: -0.03em; margin: 0 0 clamp(14px, 3.6svh, 40px); display: flex; gap: 0.35em; white-space: nowrap; }
-[data-ato="2"] h1 span:not([data-ato="2"]), [data-ato="3"] h1 span:not([data-ato="3"]) { opacity: 0.62; font-weight: 550; }
+[data-ato="2"] h1 span:not([data-ato="2"]), [data-ato="3"] h1 span:not([data-ato="3"]) { opacity: 0.74; font-weight: 550; }
 .apoio { font-size: clamp(18px, 1.4vw, 21px); line-height: 1.38; font-weight: 500; letter-spacing: -0.012em; max-width: 23em; text-wrap: pretty; }
 #fala-1 { margin-top: clamp(14px, 2.6svh, 26px); }
 .relogio { font-weight: 800; font-size: clamp(76px, 7.8vw, 122px); line-height: 0.9; letter-spacing: -0.065em; font-variant-numeric: tabular-nums; margin: 0 0 20px -0.05em; }
@@ -93,12 +93,11 @@ h1 span { display: block; width: fit-content; transform-origin: 0 0; transition:
 .acoes { grid-area: acoes; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 12px; align-content: flex-start; margin-top: clamp(14px, 2.6svh, 26px); }
 .grande { background: var(--vermelho); color: #fff; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; padding: 17px 28px 18px; border-radius: 12px; min-width: 232px;
   transition: transform 0.18s var(--curva), background 0.18s; }
-.grande:hover { background: #d9402f; transform: translateY(-2px); }
+.grande:hover { background: #cf3a2c; transform: translateY(-2px); }
 .grande:active { transform: translateY(1px); }
 .grande:disabled { opacity: 0.6; transform: none; cursor: default; }
 .cena[data-ato="3"] .grande { min-width: 0; padding-inline: 24px; }
 .fino { font-weight: 600; font-size: 16px; padding: 12px 4px; text-decoration: underline 1.5px; text-underline-offset: 5px; }
-.miudo { flex-basis: 100%; font-size: 15px; font-weight: 500; }
 .ritmo { border: 0; padding: 0; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
 .ritmo legend { font-size: 16px; font-weight: 550; padding: 0 0 6px; }
 .ritmo label { position: relative; font-size: 16px; font-weight: 600; cursor: pointer; }
@@ -251,7 +250,7 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
   .longo .antes { font-size: 17px; } .longo .depois { font-size: 24px; }
   .abas button { padding: 9px 13px; }
   .endereco { display: none; }
-  .acoes { margin: 0; } .grande { width: 100%; } .miudo { font-size: 15px; }
+  .acoes { margin: 0; } .grande { width: 100%; }
   .aviso { grid-area: janela; position: relative; inset: auto; align-self: start; margin: 46px 6px 0; width: auto; }
   .grande { order: -1; }
   .lua { width: 50px; height: 50px; margin: -25px 0 0 -25px; } .lua .dica { inset: calc(100% + 1px) 0 auto auto; transform: none; animation: none; font-size: 14px; padding: 2px 10px; }
