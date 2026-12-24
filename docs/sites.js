@@ -5,7 +5,6 @@ const t = (nome) => `[data-testid="${nome}"]`;
 
 export const SITES = {
   show: {
-    aba: "Ingresso",
     arquivo: "sites/show.html",
     endereco: "https://teatromiramar.example/mare-alta",
     principal: t("lugares"),
@@ -22,7 +21,6 @@ export const SITES = {
     },
   },
   passagem: {
-    aba: "Passagem",
     arquivo: "sites/passagem.html",
     endereco: "https://ventonorte.example/recife-lisboa",
     principal: t("preco"),
@@ -41,7 +39,6 @@ export const SITES = {
     },
   },
   consulta: {
-    aba: "Consulta",
     arquivo: "sites/consulta.html",
     endereco: "https://clinicajacaranda.example/agenda",
     principal: t("data"),

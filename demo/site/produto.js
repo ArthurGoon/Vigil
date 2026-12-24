@@ -38,16 +38,14 @@ const dobra = (s) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Quais textos do site estão dentro do que foi marcado. */
 export function textosDentro(doc, id, watch) {
-  const { textos, principal } = SITES[id];
+  const { textos } = SITES[id];
   const alvo = watch.cssSelector && doc.querySelector(watch.cssSelector);
   const busca = dobra(watch.targetText ?? "");
-  const dentro = Object.keys(textos).filter((sel) => {
+  return Object.keys(textos).filter((sel) => {
     const el = doc.querySelector(sel);
     if (alvo) return el === alvo || alvo.contains(el) || el.contains(alvo);
     return dobra(textos[sel]).includes(busca) || dobra(el.dataset.antes ?? el.textContent).includes(busca);
   });
-  if (dentro.includes(principal) || !dentro.length) return [principal];
-  return dentro;
 }
 
 // O relógio é um só para a página inteira, então cada uso espera o anterior terminar.

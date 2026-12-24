@@ -1,7 +1,7 @@
 // O desafio: a pessoa é dona do site e o relógio corre. Cada checagem é do agendador do produto;
 // as quatro salas do prédio mostram até onde ela foi e o que encontrou.
 import { ceuClaro, ceuEmCss } from "./ceu.js";
-import { Vigil, carregar, htmlDe, mostrar, noHorario, textosDentro } from "./produto.js";
+import { Vigil, carregar, mostrar, noHorario, textosDentro } from "./produto.js";
 import { SITES } from "./sites.js";
 import { Risco, circular } from "./tinta.js";
 
@@ -19,19 +19,14 @@ const quadro = $("#dono");
 const risco = new Risco($("#d-risco"));
 const salas = Object.fromEntries([...document.querySelectorAll(".sala")].map((el) => [el.dataset.sala, el]));
 const jogo = { site: "show", seletor: null, intervalo: 60, t: OITO, pronto: false, visivel: false, conferindo: false, tocou: false };
-const placar = { fora: 0, avisos: 0, enganos: 0 };
+const placar = { avisos: 0, enganos: 0 };
 
 const relogio = (t) => {
   const d = new Date(t);
   return `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`;
 };
-const NOMES = { fora: ["troca fora", "trocas fora"], avisos: ["aviso", "avisos"], enganos: ["engano", "enganos"] };
 const contar = () => {
-  for (const [nome, n] of Object.entries(placar)) {
-    const numero = $(`#d-${nome}`);
-    numero.textContent = n;
-    numero.previousElementSibling.textContent = NOMES[nome][n === 1 ? 0 : 1];
-  }
+  for (const [nome, n] of Object.entries(placar)) $(`#d-${nome}`).textContent = n;
 };
 const dizer = (texto, vitoria = false) => {
   $("#d-fato").textContent = texto;
@@ -87,7 +82,8 @@ async function montar(vez = (jogo.vez = (jogo.vez ?? 0) + 1)) {
   naSala("leitura", "Pronta");
   naSala("comparacao", "Guarda a última leitura");
   naSala("aviso", "Silêncio");
-  folhas(trechoAgora(), trechoAgora());
+  jogo.texto = trechoAgora();
+  folhas(jogo.texto, jogo.texto);
   jogo.pronto = true;
 }
 
@@ -130,18 +126,16 @@ function trocarTexto(sel) {
   mostrar(quadro.contentDocument, jogo.site, trocados, !parado.matches);
   quadro.contentDocument.querySelector(sel).setAttribute("aria-pressed", String(trocados.has(sel)));
   if (!jogo.dentro.includes(sel)) {
-    placar.fora++;
     jogo.foraAgora = true;
     dizer("Trocou fora do círculo. Espere a próxima checagem.");
   } else if (dentroAgora() !== jogo.lido) {
     jogo.diferenteDesde ??= jogo.t;
-    dizer("Trocou dentro do círculo. Desfaça antes da checagem!");
+    dizer("Trocou! Toque de novo e desfaça antes da checagem.");
   } else {
     jogo.tempoTrocado += jogo.t - (jogo.diferenteDesde ?? jogo.t);
     jogo.diferenteDesde = null;
     dizer("Desfez a tempo. Será que ele viu?");
   }
-  contar();
 }
 
 // A checagem, sala por sala
@@ -157,7 +151,7 @@ function folhas(antes, agora) {
 async function conferir(hora) {
   jogo.conferindo = true;
   const { vigil, watch, vez } = jogo;
-  const antes = jogo.texto ?? trechoAgora();
+  const antes = jogo.texto;
   const { mudanca, watch: depois } = await vigil.conferir(watch.id, hora);
   if (vez !== jogo.vez) return void (jogo.conferindo = false);
   const caiu = depois.lastStatus === "error";
@@ -173,7 +167,7 @@ async function conferir(hora) {
   void $(".jogo .visor").offsetWidth;
   $(".jogo .visor").classList.add("confere");
   acender("agenda");
-  naSala("agenda", `São ${relogio(hora)}: hora de conferir`);
+  naSala("agenda", `${relogio(hora)}: hora de conferir`);
   await dorme(passo);
   acender("leitura", caiu ? "erro" : "acesa");
   const proxima = relogio(Date.parse(depois.nextCheckAt));
@@ -181,7 +175,7 @@ async function conferir(hora) {
     naSala("leitura", `${depois.lastError}. Nova tentativa às ${proxima}`);
     dizer("O site caiu. Erro não é mudança: ele tenta de novo e não acorda ninguém.");
   } else {
-    naSala("leitura", `HTTP 200, ${(new Blob([htmlDe(jogo.site, vigil.trocados)]).size / 1024).toFixed(1).replace(".", ",")} KB lidos`);
+    naSala("leitura", "Leu a página inteira");
     await dorme(passo);
     acender("comparacao");
     folhas(antes, agora);
@@ -191,17 +185,18 @@ async function conferir(hora) {
       acender("aviso");
       naSala("aviso", mudanca.summary);
       placar.avisos++;
-      dizer(`Pego às ${relogio(hora)}. ${mudanca.summary}.`);
+      dizer(`Pego às ${relogio(hora)}. Ponto do vigia: ${mudanca.summary}.`);
     } else {
       naSala("aviso", "Silêncio");
       if (enganou) {
         placar.enganos++;
-        dizer(`Você enganou o vigia por ${minutos} ${minutos === 1 ? "minuto" : "minutos"}! ${jogo.intervalo > 15 ? "Consegue com checagem a cada 15 min?" : "Esse é o limite real de quem confere de tempos em tempos."}`, true);
-      } else if (fora) dizer("O site mudou, o trecho não. Ninguém é acordado.");
+        dizer(`Ponto seu: ${minutos} ${minutos === 1 ? "minuto" : "minutos"} trocado e ele não viu. ${jogo.intervalo > 15 ? "Consegue com checagem a cada 15 min?" : "É o limite de quem confere de tempos em tempos."}`, true);
+      } else if (fora) dizer("O trecho não mudou. O vigia nem se mexe.");
       else if (jogo.tocou) dizer("Tudo igual. Ninguém é acordado.");
     }
     contar();
   }
+  $(".jogo").classList.toggle("jogou", jogo.tocou);
   await dorme(parado.matches ? 0 : passo * 2.6);
   if (vez === jogo.vez) {
     for (const [nome, sala] of Object.entries(salas)) if (nome !== "aviso" || !mudanca) sala.classList.remove("acesa", "erro");
@@ -212,6 +207,23 @@ async function conferir(hora) {
   jogo.conferindo = false;
 }
 
+/** Um recado por vez, preso ao círculo, até o primeiro ponto da pessoa. */
+function recado(caixa) {
+  const falta = jogo.vigil.proxima() - jogo.t;
+  const trocado = jogo.diferenteDesde !== null;
+  $("#d-pressa").classList.toggle("pressa", trocado && falta < jogo.intervalo * MIN * 0.3);
+  const texto = placar.enganos || jogo.tempoTrocado ? "" : trocado ? `Desfaça antes das ${relogio(jogo.vigil.proxima())}` : placar.avisos ? "Toque e desfaça a tempo" : "Toque para trocar";
+  const b = $("#d-bilhete");
+  if (b.textContent !== texto) b.textContent = texto;
+  b.hidden = !texto;
+  if (!texto) return;
+  const W = quadro.clientWidth, H = quadro.clientHeight, w = b.offsetWidth, h = b.offsetHeight;
+  const cabe = caixa.x + caixa.w + 14 + w < W;
+  const x = cabe ? caixa.x + caixa.w + 12 : Math.max(8, caixa.x + 6);
+  const y = cabe ? caixa.y + (caixa.h - h) / 2 : caixa.y + caixa.h + h - 5 < H ? Math.min(caixa.y + caixa.h + 6, H - h - 4) : caixa.y - h - 6;
+  b.style.transform = `translate(${x}px, ${y}px)`;
+}
+
 // O relógio
 
 let ultimo = 0;
@@ -220,7 +232,7 @@ function correr(agora) {
   const passou = Math.min(agora - ultimo, 100);
   ultimo = agora;
   if (!jogo.pronto) return;
-  risco.desenhar(retangulo());
+  recado(risco.desenhar(retangulo()));
   if (!jogo.visivel) return;
   if (!jogo.pausado) {
     const proxima = jogo.vigil.proxima();
@@ -245,7 +257,6 @@ function correr(agora) {
 for (const [min, nome] of INTERVALOS) $("#d-ritmo").insertAdjacentHTML("beforeend", `<label><input type="radio" name="d-ritmo" value="${min}" ${min === 60 ? "checked" : ""} /><span>${nome}</span></label>`);
 $("#d-ritmo").addEventListener("change", (e) => {
   jogo.intervalo = Number(e.target.value);
-  jogo.texto = null;
   montar();
   dizer(`Agora ele confere a cada ${INTERVALOS.find(([m]) => m === jogo.intervalo)[1]}.`);
 });
@@ -261,26 +272,26 @@ $("#d-pausa").addEventListener("click", (e) => {
   e.currentTarget.setAttribute("aria-pressed", String(jogo.pausado));
 });
 
-/** O trecho que a pessoa circulou na cena de cima vem junto, com o risco dela. */
-addEventListener("trecho", ({ detail }) => {
+/** O trecho que a pessoa circulou na cena de cima vem junto, com o risco dela, e começa outra partida. */
+function trazerTrecho({ detail }) {
+  Object.assign(placar, { avisos: 0, enganos: 0 });
+  Object.assign(jogo, { tocou: false, t: OITO });
+  contar();
+  $(".jogo").classList.remove("jogou");
+  dizer("Um segundo aqui vale 12 minutos no site.");
   jogo.site = detail.site;
   jogo.seletor = detail.seletor;
-  jogo.texto = null;
   jogo.traco = detail.risco.partes;
   Object.assign(risco, { partes: detail.risco.partes, folga: detail.risco.folga, chave: null });
   montar();
-});
+}
+// Com o jogo na tela, a partida em curso não muda de site.
+addEventListener("trecho", (e) => jogo.visivel || trazerTrecho(e));
 
 // Prepara o jogo um pouco antes de ele aparecer e só corre o relógio com ele na tela.
 new IntersectionObserver(([e]) => void (e.isIntersecting && !jogo.vez && montar()), { rootMargin: "500px" }).observe($(".jogo"));
 new IntersectionObserver(
-  async ([e]) => {
-    jogo.visivel = e.isIntersecting;
-    if (!e.isIntersecting || jogo.mostrou) return;
-    jogo.mostrou = true;
-    await dorme(1400);
-    if (!jogo.tocou) trocarTexto(SITES[jogo.site].fora);
-  },
+  ([e]) => void (jogo.visivel = e.isIntersecting),
   { threshold: 0.35 }
 ).observe($(".jogo"));
 contar();

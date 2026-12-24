@@ -39,7 +39,7 @@ browser.on((m) => {
 
 const SITE = 'document.querySelector("#site").contentDocument';
 const CARD = `${SITE}.querySelector("vigil-ui")?.shadowRoot.querySelector(".card")`;
-const text = (sel) => `document.querySelector(${JSON.stringify(sel)}).textContent`;
+const text = (sel) => `document.querySelector(${JSON.stringify(sel)}).textContent.replaceAll("\\u00a0", " ")`;
 const click = (sel) => `document.querySelector(${JSON.stringify(sel)}).click()`;
 const shown = (sel) => `!document.querySelector(${JSON.stringify(sel)}).hidden`;
 const act = (n) => `document.querySelector("#cena").dataset.ato === "${n}"`;
@@ -128,6 +128,14 @@ async function desktop() {
   await waitFor(`!!${CARD}`);
   await ok("a caneta reconhece o preço circulado com o mouse", `${CARD}.querySelector(".preview").textContent.includes("4.380")`);
   await v.photo("3-caneta");
+  const bigger = `[...${CARD}.querySelectorAll("button")].find((b) => b.textContent.includes("Maior"))`;
+  for (let i = 0; i < 5 && !(await is(`${bigger}.disabled`)); i++) await is(`${bigger}.click()`);
+  await ok("a ficha aumenta o trecho até a página", `${CARD}.querySelector(".preview").textContent.includes("Recife")`);
+  await watchAndWake(v);
+  await ok("com um bloco grande, o aviso é o da mudança das 3h42", `${text("#resumo")}.includes("18 minutos depois, com 13 checagens e 1 aviso")`);
+  await is(click(".abas button:nth-child(2)"));
+  await waitFor(`${act(1)} && ${text("#grande")} === "Circule por mim"`);
+  await circle(v, "[data-testid=preco]");
   await watchAndWake(v);
   await ok("o preço traz o antes e o depois", `${text("#antes")} === "R$ 4.380" && ${text("#depois")} === "R$ 2.790"`);
   for (const [minutes, summary] of [[5, "3 minutos depois, com 156 checagens"], [1440, "14 horas e 18 min depois, com 1 checagem"]]) {
@@ -146,7 +154,9 @@ async function challenge({ is, waitFor, ok, photo, fits }, id) {
   const flip = `document.querySelector("#dono").contentDocument.querySelector("[data-testid=${id}]").click()`;
   const says = (part) => waitFor(`${text("#d-fato")}.includes(${JSON.stringify(part)})`);
   await is('document.documentElement.style.scrollBehavior = "auto"; document.querySelector(".jogo").scrollIntoView()');
-  await says("Ninguém é acordado");
+  await sleep(500);
+  await is(flip.replace(`testid=${id}`, "testid=faixa"));
+  await says("nem se mexe");
   await ok("desafio: trocar fora do círculo não acorda ninguém", `${text("#d-avisos")} === "0"`);
   await is(flip);
   await says("Pego às");
@@ -156,7 +166,7 @@ async function challenge({ is, waitFor, ok, photo, fits }, id) {
   await is(flip);
   await sleep(600);
   await is(flip);
-  await says("Você enganou o vigia");
+  await says("Ponto seu");
   await ok("desafio: trocar e desfazer entre duas checagens passa despercebido", `${text("#d-avisos")} === "1" && ${text("#d-enganos")} === "1"`);
   await is(click("#d-queda"));
   await says("Erro não é mudança");

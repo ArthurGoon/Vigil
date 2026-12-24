@@ -261,25 +261,32 @@ export class Cena {
     c.fillRect(lua.x - raio, lua.y - raio, raio * 2, raio * 2);
     if (!foco) return;
     const cx = foco.x + foco.w / 2, cy = foco.y + foco.h / 2;
-    const angulo = Math.atan2(cy - lua.y, cx - lua.x);
-    // Bordas da elipse vistas da lua: onde a perpendicular ao facho toca o círculo.
-    const nx = -Math.sin(angulo), ny = Math.cos(angulo);
-    const alcance = Math.hypot((foco.w / 2) * nx, (foco.h / 2) * ny);
-    const g = c.createLinearGradient(lua.x, lua.y, cx, cy);
+    // As retas que saem da lua e tangenciam a elipse iluminada: com ela virando um círculo, é um arco cosseno.
+    const { x: px0, w: pw } = this.painel;
+    const a = Math.min(foco.w * 0.54, cx - px0, px0 + pw - cx), b = foco.h * 0.56;
+    const px = (lua.x - cx) / a, py = (lua.y - cy) / b;
+    const meio = Math.atan2(py, px), abre = Math.acos(Math.min(1, 1 / Math.hypot(px, py)));
+    const toca = (k) => [cx + a * Math.cos(meio + k * abre), cy + b * Math.sin(meio + k * abre)];
+    const longe = Math.hypot(cx - lua.x, cy - lua.y);
+    const nx = -(cy - lua.y) / longe, ny = (cx - lua.x) / longe;
+    const pontas = [toca(1), toca(-1)].sort((p, q) => q[0] * nx + q[1] * ny - p[0] * nx - p[1] * ny);
+    // A luz se dissolve antes da primeira ponta, para o cone não terminar em corte.
+    const fim = Math.min(...pontas.map(([x, y]) => ((x - lua.x) * (cx - lua.x) + (y - lua.y) * (cy - lua.y)) / longe));
+    const g = c.createLinearGradient(lua.x, lua.y, lua.x + ((cx - lua.x) / longe) * fim, lua.y + ((cy - lua.y) / longe) * fim);
     const f = noite * (0.2 + clarao * 0.5);
     g.addColorStop(0, `rgb(255 232 200 / ${f})`);
-    g.addColorStop(1, `rgb(255 232 200 / ${f * 0.34})`);
+    g.addColorStop(0.72, `rgb(255 232 200 / ${f * 0.5})`);
+    g.addColorStop(1, "rgb(255 232 200 / 0)");
     c.fillStyle = g;
     c.save();
-    // O trecho iluminado fica limpo: o facho termina na borda do círculo.
+    // O trecho iluminado fica limpo, e nada passa da borda de baixo do painel.
     const fora = new Path2D();
-    fora.rect(0, 0, this.W, this.H);
-    fora.ellipse(cx, cy, foco.w / 2, foco.h / 2, 0, 0, Math.PI * 2);
+    fora.rect(0, 0, this.W, this.painel.b);
+    fora.ellipse(cx, cy, a, b, 0, 0, Math.PI * 2);
     c.clip(fora, "evenodd");
     c.beginPath();
     c.moveTo(lua.x + nx * 7, lua.y + ny * 7);
-    c.lineTo(cx + nx * alcance, cy + ny * alcance);
-    c.lineTo(cx - nx * alcance, cy - ny * alcance);
+    for (const [x, y] of pontas) c.lineTo(x, y);
     c.lineTo(lua.x - nx * 7, lua.y - ny * 7);
     c.fill();
     c.restore();

@@ -15,6 +15,7 @@
     <meta name="theme-color" content="#2f1b18" />
     <link rel="icon" href="painel/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="painel/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fontes/ubuntu-sans-condensada.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="vigil.js" />
     <link rel="modulepreload" href="extensao.js" />
     <link rel="modulepreload" href="produto.js" />
@@ -29,7 +30,8 @@
         <header class="topo">
           <a class="marca" href="./" aria-label="Vigil, início">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 17.5c-1.6-6.3 4-11.6 11.2-11.4 7 .2 11.6 4.6 10.4 10.4-1.2 6-7.6 9.4-13.6 8.6C8 24.4 4.4 20.6 6 15.2" /><circle cx="16.4" cy="15.6" r="3.8" /></svg>Vigil</a>
-          <nav aria-label="Principal"><a href="#desafio">Engane o vigia</a><a href="#instalar">Instalar</a></nav>
+          <a class="autor" href="https://github.com/ArthurGoon">por Arthur Gon</a>
+          <nav aria-label="Principal"><a href="#desafio">Desafio</a><a href="#instalar">Instalar</a></nav>
         </header>
 
         <svg class="arco" id="arco" aria-hidden="true"></svg>
@@ -37,7 +39,8 @@
         <div class="texto">
           <h1 id="titulo"><span data-ato="1">Marque.</span> <span data-ato="2">Durma.</span> <span data-ato="3">Acorde sabendo.</span></h1>
           <div class="fala" id="fala-1">
-            <p class="apoio">Circule um trecho de um site. Com o computador ligado, o Vigil confere a noite toda e avisa se ele mudar.</p>
+            <p class="apoio" id="convite">Circule um trecho de um site. Com o computador ligado, o Vigil confere a noite toda e avisa se ele mudar.</p>
+            <p class="apoio" id="explica" hidden>Esta é a ficha da extensão. Confira o trecho e clique em Vigiar.</p>
           </div>
           <div class="fala" id="fala-2" hidden>
             <p class="relogio" id="relogio">18h00</p>
@@ -51,7 +54,7 @@
         </div>
 
         <div class="janela" id="janela">
-          <div class="abas" role="group" aria-label="Escolha o site"></div>
+          <div class="abas" role="group" aria-label="Escolha o site"><button data-site="show" aria-pressed="true">Ingresso</button><button data-site="passagem" aria-pressed="false">Passagem</button><button data-site="consulta" aria-pressed="false">Consulta</button></div>
           <div class="endereco"><span id="endereco"></span></div>
           <div class="visor">
             <iframe id="site" src="sites/show.html" title="Site fictício de exemplo"></iframe>
@@ -69,7 +72,7 @@
           <fieldset class="ritmo" id="ritmo" hidden>
             <legend>Conferir a cada</legend>
           </fieldset>
-          <button class="grande" id="grande">Fazer eu mesmo</button>
+          <button class="grande" id="grande">Testar agora</button>
           <button class="fino" id="outro" hidden>Marcar outro trecho</button>
         </div>
 
@@ -80,18 +83,19 @@
       <section class="desafio" id="desafio" aria-labelledby="desafio-titulo">
         <div class="convite">
           <h2 id="desafio-titulo">O site é seu. Engane o vigia.</h2>
-          <p class="apoio">Toque nos textos para trocar. O Vigil compara cada leitura com a anterior. Troque o trecho circulado, desfaça antes da próxima checagem e ele não vê.</p>
+          <p class="apoio">Troque o texto circulado e desfaça antes da próxima checagem. Se o vigia não vir, o ponto é seu.</p>
         </div>
         <div class="jogo">
           <div class="hora">
             <p class="agora" id="d-hora">8h00</p>
             <p id="d-falta">Próxima em 60 min</p>
             <fieldset class="ritmo" id="d-ritmo"><legend>A cada</legend></fieldset>
-            <div class="barra" aria-hidden="true"><i id="d-barra"></i></div>
+            <div class="barra" id="d-pressa" aria-hidden="true"><i id="d-barra"></i></div>
           </div>
           <div class="visor">
             <iframe id="dono" title="O site fictício, com textos que você pode trocar"></iframe>
             <svg class="tinta" aria-hidden="true"><path id="d-risco" /></svg>
+            <span class="bilhete" id="d-bilhete" aria-hidden="true"></span>
           </div>
           <div class="predio" role="img" aria-label="As quatro etapas de uma checagem, de baixo para cima: agenda, leitura, comparação e aviso">
             <div class="sala" data-sala="agenda">
@@ -113,8 +117,8 @@
             <svg class="vigia" id="vigia" viewBox="0 0 46 88" aria-hidden="true"><circle class="clarao" cx="37" cy="52" r="19" /><path d="M11 13h21l3-4-14-6L9 9zM13 14h17v7a8.500 8.500 0 0 1-17 0zM8 36c0-5 5-7 13-7s13 2 13 7l3 8-3 3-4-5v23H12V44l-5 8-4-3zM13 64h7v23h-9zM23 64h7l2 23h-9z" /><path class="lampiao" d="M33 46h8v11h-8z" /></svg>
           </div>
           <div class="placar">
-            <p class="fato" id="d-fato" aria-live="polite">O círculo está no trecho vigiado.</p>
-            <dl><div><dt></dt><dd id="d-fora">0</dd></div><div><dt></dt><dd id="d-avisos">0</dd></div><div><dt></dt><dd id="d-enganos">0</dd></div></dl>
+            <p class="fato" id="d-fato" aria-live="polite">Um segundo aqui vale 12 minutos no site.</p>
+            <dl><div><dt>Vigia</dt><dd id="d-avisos">0</dd></div><div><dt>Você</dt><dd id="d-enganos">0</dd></div></dl>
             <div class="chaves"><button id="d-queda" aria-pressed="false">Derrubar o site</button><button id="d-pausa" aria-pressed="false">Parar o relógio</button></div>
           </div>
         </div>
@@ -136,11 +140,11 @@ npm start</pre></li>
             <h3>O que é simulado aqui</h3>
             <p>Os três sites e o relógio. O banco fica na memória e o aviso é um cartão da página. No seu computador, os dados ficam em um arquivo SQLite e o aviso vem do Chrome.</p>
             <h3>O que ele não faz</h3>
-            <p>Não lê páginas com login, montadas por JavaScript ou que bloqueiam robôs; a caneta avisa antes de salvar. Não confere com o computador desligado nem avisa com o Chrome fechado. E não vê o que muda e volta entre duas checagens.</p>
+            <p>Pode não ler páginas com login, montadas por JavaScript ou que bloqueiam robôs. Ao marcar um trecho que já está na tela, a caneta avisa antes de salvar. Não confere com o computador desligado nem avisa com o Chrome fechado. E não vê o que muda e volta entre duas checagens.</p>
           </div>
         </div>
         <a class="grande" href="https://github.com/ArthurGoon/Vigil">Ver o código no GitHub</a>
-        <footer><a href="https://github.com/ArthurGoon">Arthur Gon</a><a href="licencas.txt">Licenças do código</a><a href="fontes/LICENCAS.txt">Licenças das fontes</a></footer>
+        <footer><p>Projeto de <a href="https://github.com/ArthurGoon">Arthur Gon</a> com servidor em TypeScript, Node e SQLite, extensão do Chrome e painel em JavaScript.</p><a href="licencas.txt">Licenças do código</a><a href="fontes/LICENCAS.txt">Licenças das fontes</a></footer>
       </section>
     </main>
 
