@@ -98,7 +98,7 @@ async function desktop() {
   const v = await open("computador", 1240, 800);
   const { is, waitFor, ok } = v;
   await waitFor(act(2));
-  await waitFor(`${text("#ronda")}.includes("longe do seu círculo")`);
+  await waitFor(`${text("#ronda")}.includes("fora do seu círculo")`);
   await ok("mudança fora do círculo não gera aviso", 'document.querySelector("#aviso").hidden');
   await waitFor(act(3));
   await waitFor(shown("#aviso"));

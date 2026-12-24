@@ -31,7 +31,7 @@
           <a class="marca" href="./" aria-label="Vigil, início">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 17.5c-1.6-6.3 4-11.6 11.2-11.4 7 .2 11.6 4.6 10.4 10.4-1.2 6-7.6 9.4-13.6 8.6C8 24.4 4.4 20.6 6 15.2" /><circle cx="16.4" cy="15.6" r="3.8" /></svg>Vigil</a>
           <a class="autor" href="https://github.com/ArthurGoon">por Arthur Gon</a>
-          <nav aria-label="Principal"><a href="#desafio">Desafio</a><a href="#instalar">Instalar</a></nav>
+          <nav aria-label="Principal"><a href="#desafio"><span class="largo">Engane o vigia</span><span class="curto">Desafio</span></a><a href="#instalar">Instalar</a></nav>
         </header>
 
         <svg class="arco" id="arco" aria-hidden="true"></svg>
@@ -73,10 +73,11 @@
             <legend>Conferir a cada</legend>
           </fieldset>
           <button class="grande" id="grande">Testar agora</button>
+          <p class="exemplo" id="exemplo" hidden>Esta noite é um exemplo automático.</p>
           <button class="fino" id="outro" hidden>Marcar outro trecho</button>
         </div>
 
-        <p class="nota">Os sites são fictícios e a noite corre acelerada. A caneta, o agendador, a comparação e o texto do aviso são o código do produto.</p>
+        <p class="nota">Os sites são fictícios e a noite corre acelerada. Quem lê, confere e compara é o código real do Vigil.</p>
         <div class="aviso" id="aviso" hidden></div>
       </section>
 
@@ -127,6 +128,7 @@
 
       <section class="instalar" id="instalar" aria-labelledby="instalar-titulo">
         <h2 id="instalar-titulo">Deixe o Vigil <span class="circulada">acordado<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M62 20C132 2 262 2 286 38c18 32-62 54-152 54C52 92 6 74 12 46 20 20 96 6 170 10" /></svg></span> por você.</h2>
+        <p class="apoio">A instalação ainda é para quem usa o terminal: quatro comandos e uma pasta no Chrome.</p>
         <div class="passos">
           <ol>
             <li><h3>Ligue o programa</h3><p>Com o <a href="https://nodejs.org">Node</a> 22.13 ou mais novo:</p><pre tabindex="0">git clone https://github.com/ArthurGoon/Vigil.git

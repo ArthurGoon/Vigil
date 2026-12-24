@@ -7,19 +7,20 @@ export const limites = (pts) => {
 };
 
 /** Pontos de um círculo à mão em volta de um retângulo, com a volta passando do começo. Em bloco de várias linhas ele fica mais quadrado, para não cortar os cantos. */
-export function circular(r, papel = { w: Infinity, h: Infinity }, passos = 46) {
-  const bloco = r.linhas > 1, canto = bloco ? 0.27 : 1;
+export function circular(r, papel = { topo: 0, w: Infinity, h: Infinity }, passos = 46) {
+  const bloco = r.linhas > 1, inteiro = bloco && r.w > papel.w * 0.75;
+  const canto = inteiro ? 0.12 : bloco ? 0.27 : 1, tremor = inteiro ? 0.16 : 1;
   const folga = bloco ? [16, 14] : [Math.min(26, 12 + r.w * 0.06), 9];
   // Um bloco do tamanho da página é contornado por dentro dela.
   const esquerda = Math.max(8, r.x - folga[0]), direita = Math.min(papel.w - 14, r.x + r.w + folga[0]);
-  const topo = bloco ? Math.max(6, r.y - folga[1]) : r.y - folga[1], base = Math.min(papel.h - 12, r.y + r.h + folga[1]);
+  const topo = bloco ? Math.max(papel.topo + 9, r.y - folga[1]) : r.y - folga[1], base = Math.min(papel.h - 12, r.y + r.h + folga[1]);
   const cx = (esquerda + direita) / 2, cy = (topo + base) / 2;
-  const rx = Math.min((direita - esquerda) / 2, (cx - 5) / 1.09), ry = (base - topo) / 2;
+  const rx = Math.min((direita - esquerda) / 2, (cx - 5) / (1 + 0.09 * tremor)), ry = (base - topo) / 2;
   const curva = (v) => Math.sign(v) * Math.abs(v) ** canto;
   return Array.from({ length: passos + 1 }, (_, i) => {
     const k = i / passos;
     const a = -2.2 + k * Math.PI * 2.12;
-    const torto = 1 + 0.045 * Math.sin(a * 2 + 0.6) + 0.05 * k;
+    const torto = 1 + tremor * (0.045 * Math.sin(a * 2 + 0.6) + 0.05 * k);
     return { x: cx + rx * torto * curva(Math.cos(a)), y: cy + ry * torto * curva(Math.sin(a)) + 3 * k };
   });
 }

@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## Demonstração nova (2026-12-24)
+
+- [Página](https://arthurgoon.github.io/Vigil/) refeita: circule um trecho de um dos três sites fictícios, veja a noite passar e arraste a lua para rever cada checagem.
+- O intervalo entre checagens pode ser trocado ali mesmo, e a página mostra quanto tempo você levaria para saber da mudança.
+- Desafio em que você é o dono do site e tenta trocar o trecho sem ser visto.
+- O agendador do produto também roda na demonstração, com o relógio acelerado.
+
 ## 2.1.0 (2026-12-23)
 
 - [Demonstração](https://arthurgoon.github.io/Vigil/) que roda no navegador, com a mesma API, o mesmo painel e a mesma caneta do produto.

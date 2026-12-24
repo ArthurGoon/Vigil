@@ -185,7 +185,7 @@ async function conferir(hora) {
       acender("aviso");
       naSala("aviso", mudanca.summary);
       placar.avisos++;
-      dizer(`Pego às ${relogio(hora)}. Ponto do vigia: ${mudanca.summary}.`);
+      dizer(`Pego às ${relogio(hora)}: ponto do vigia. Agora ele guarda “${agora.length > 34 ? `${agora.slice(0, 32).trim()}…` : agora}”.`);
     } else {
       naSala("aviso", "Silêncio");
       if (enganou) {

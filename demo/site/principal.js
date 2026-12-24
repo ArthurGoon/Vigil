@@ -70,7 +70,8 @@ function botoes() {
   const conferindo = Boolean(ficha) && !estado.filme && estado.ato === 1;
   b.hidden = $("#convite").hidden = conferindo;
   $("#explica").hidden = !conferindo;
-  if (estado.filme && estado.ato < 3) b.textContent = "Testar agora";
+  $("#exemplo").hidden = !(estado.filme && estado.ato === 2);
+  if (estado.filme && estado.ato < 3) b.textContent = estado.ato === 1 ? "Testar agora" : "Quero circular";
   else if (estado.ato === 1) b.textContent = penaLigada() ? "Circule por mim" : "Pegar a caneta"; else if (estado.ato === 2) b.textContent = "Pular para a manhã";
   else b.textContent = estado.filme ? "Agora você" : "Engane o vigia";
   $("#outro").textContent = estado.filme ? "Ver no painel" : "Marcar outro trecho";
@@ -123,7 +124,8 @@ function prenderRisco() {
   // A ficha aberta muda a altura da janela no celular; o risco vale para a página de antes.
   cena.classList.remove("ficha");
   const r = retanguloDo(estado.alvo);
-  if (abraca(traco, r)) risco.prender(traco, r);
+  estado.ajustado = !abraca(traco, r);
+  if (!estado.ajustado) risco.prender(traco, r);
   else circularTrecho();
   botoes();
   traco = [];
@@ -147,11 +149,15 @@ function abraca(pts, r) {
   return folgas.every((f) => f > -9 && f < 62);
 }
 
-function circularTrecho() {
+function circularTrecho(surge = true) {
+  estado.ajustado = true;
   const r = retanguloDo(estado.alvo);
-  const { clientWidth, clientHeight } = quadro.contentDocument.documentElement;
-  risco.prender(circular(r, { w: clientWidth, h: clientHeight }), r);
-  $("#risco").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+  const doc = quadro.contentDocument, { clientWidth: w, clientHeight: h } = doc.documentElement;
+  // Quem marca a faixa do alto não fica preso abaixo dela.
+  const faixa = doc.querySelector(".faixa").getBoundingClientRect().bottom;
+  risco.prender(circular(r, { topo: r.y < faixa ? 0 : faixa, w, h }), r);
+  estado.papel = h;
+  if (surge) $("#risco").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
 }
 
 /** A tinta está no papel, então fica atrás da ficha. */
@@ -181,7 +187,10 @@ function subirSite() {
 
 function pintarRisco() {
   if (!risco.existe || !estado.alvo) return null;
-  return risco.desenhar(retanguloDo(estado.alvo));
+  const r = retanguloDo(estado.alvo);
+  // O contorno de um bloco grande acompanha a janela do site.
+  if (estado.ajustado && r.linhas > 1 && !estado.sobe && estado.papel !== quadro.contentDocument.documentElement.clientHeight) circularTrecho(false);
+  return risco.desenhar(r);
 }
 
 /** Ajustes de espaço para a janela pequena da cena; o resto da ficha é o do produto. */
@@ -352,7 +361,7 @@ function oQueHouve(t, n) {
   if (aviso && t >= aviso.hora) return `A checagem das ${relogio(aviso.hora)} viu a mudança e deixou um aviso para você.`;
   if (t >= dentro) return "O trecho mudou, mas não do jeito que você pediu para avisar.";
   if (t >= MUDA_DENTRO) return "Mudou dentro do seu círculo.";
-  if (estado.fora && t >= MUDA_FORA && t < fora) return "O site mudou longe do seu círculo.";
+  if (estado.fora && t >= MUDA_FORA && t < fora) return "O site mudou fora do seu círculo. Sem aviso.";
   if (t >= fora && t < fora + 70 * MIN) return `Checagem das ${relogio(fora)}: seu trecho está igual. Pode dormir.`;
   return `${n} ${n === 1 ? "checagem" : "checagens"}. Tudo igual.`;
 }
@@ -460,7 +469,7 @@ function desenharArco() {
     html += `<g class="fora" hidden><circle cx="${f.x}" cy="${f.y}" r="5" /></g>`;
     if (aviso) {
       const { x, y } = noArco(aviso.hora);
-      html += `<g class="achou" hidden><circle cx="${x}" cy="${y}" r="9" /><text ${aviso.hora > fim - HORA ? `x="${x - 58}" y="${y - 24}"` : `x="${x}" y="${!celular && W < 1400 ? y - 18 : y + 32}"`}>${relogio(aviso.hora)}</text></g>`;
+      html += `<g class="achou" hidden><circle cx="${x}" cy="${y}" r="9" /><text ${aviso.hora > fim - HORA ? `x="${x - 58}" y="${y - 24}"` : `x="${x}" y="${W < 1400 ? y - 18 : y + 32}"`}>${relogio(aviso.hora)}</text></g>`;
     }
   }
   $("#arco").innerHTML = html;

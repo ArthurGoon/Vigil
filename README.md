@@ -2,11 +2,11 @@
 
 **Como saber que uma página mudou sem ficar abrindo ela todo dia?**
 
-Um horário que muda, um ingresso que volta à venda, um edital que abre: muita informação importante aparece em um site sem que ninguém avise. No Vigil você marca o trecho que interessa com uma caneta, como em um papel. O programa confere a página no intervalo que você escolher e avisa quando o trecho muda, com o antes e o depois.
+[![Um site de show é circulado com uma caneta, a noite passa com uma checagem por hora e, de manhã, chega o aviso: "Esgotado" virou "38 lugares, R$ 60"](docs/demonstracao.gif)](https://arthurgoon.github.io/Vigil/)
 
-**[Abrir a demonstração](https://arthurgoon.github.io/Vigil/)**: marque um trecho, mude a página e veja o aviso chegar. Não precisa instalar nada.
+**[Abrir a demonstração](https://arthurgoon.github.io/Vigil/)**: circule um trecho, veja a noite passar e tente enganar o vigia. Funciona no computador e no celular, sem instalar nada.
 
-[![Demonstração: o horário de um evento muda de 19h para 20h30, o aviso aparece e o painel mostra o antes e o depois](docs/demonstracao.png)](https://arthurgoon.github.io/Vigil/)
+Um horário que muda, um ingresso que volta à venda, um edital que abre: muita informação importante aparece em um site sem que ninguém avise. No Vigil você circula o trecho que interessa com uma caneta, como em um papel. O programa confere a página no intervalo que você escolher e avisa quando o trecho muda, com o antes e o depois.
 
 ## O que ele faz
 
@@ -28,10 +28,10 @@ flowchart LR
   C --> B[(SQLite)]
 ```
 
-É TypeScript sobre Node, com Hono na API e SQLite no banco. As decisões que mais importam:
+O servidor é TypeScript sobre Node, com Hono na API e SQLite no banco. A extensão e o painel são JavaScript, sem framework. As decisões que mais importam:
 
 - **A primeira leitura é só referência.** O aviso vem da comparação com a última leitura salva.
-- **Só o conteúdo conta.** Espaços, quebras de linha, maiúsculas e a forma de gravar os acentos não geram aviso.
+- **Só o conteúdo conta.** Espaços repetidos, quebras de linha, maiúsculas e a forma de gravar os acentos não geram aviso.
 - **Erro não é mudança.** Site fora do ar, página de erro ou arquivo que não é texto viram uma falha visível no painel. A nova tentativa vem em até 15 minutos e o intervalo cresce até 24 horas.
 - **O lugar é lembrado.** Sem um elemento marcado pela extensão, o Vigil guarda o texto em volta do trecho e continua no mesmo ponto depois que ele muda.
 - **Uma conferência por alerta de cada vez,** mesmo com o agendador e o botão manual ao mesmo tempo.
@@ -47,7 +47,7 @@ O programa abre endereços que vêm de fora, então cada um é tratado como susp
 
 ## Limites
 
-- **Páginas montadas por JavaScript, com login ou que bloqueiam robôs** podem não ser lidas. A extensão avisa antes de salvar.
+- **Páginas montadas por JavaScript, com login ou que bloqueiam robôs** podem não ser lidas. Ao marcar um trecho que já está na tela, a extensão avisa antes de salvar. Ao esperar um texto novo, ela não tem como saber.
 - **Trechos que mudam sozinhos,** como relógio, contador ou anúncio, geram avisos a cada conferência. Marque um trecho menor.
 - **Troca de layout** pode fazer o elemento marcado deixar de existir. O painel mostra o erro até você marcar de novo.
 - **O computador precisa estar ligado** com o Vigil rodando, e o Chrome aberto para os avisos.
@@ -106,9 +106,9 @@ O [resumo da validação](docs/VALIDACAO.md) traz os resultados e o que não foi
 | `src/lib/` | leitura de páginas, proteção de rede, antes e depois, webhook |
 | `src/db/` | SQLite |
 | `web/` e `extension/` | painel e extensão, sem framework |
-| `demo/` | monta a demonstração com o código acima |
+| `demo/` | a página da demonstração e o que a liga ao código acima |
 
-A demonstração roda no navegador a mesma API, o mesmo painel e a mesma caneta. Só o banco e a rede são trocados, e um teste compara as respostas dela com as do servidor real.
+A demonstração roda no navegador a mesma API, o mesmo agendador, o mesmo painel e a mesma caneta. O banco fica na memória, os sites são fictícios e o relógio corre acelerado. Um teste compara as respostas dela com as da API sobre SQLite.
 
 </details>
 
@@ -117,6 +117,6 @@ A demonstração roda no navegador a mesma API, o mesmo painel e a mesma caneta.
 <details>
 <summary>English summary</summary>
 
-Vigil watches a piece of a web page and tells you when it changes, appears or disappears. You circle the text with a Chrome extension, a local server checks the page on a schedule, and a dashboard keeps the before and after. A single Node process with SQLite: no account and no external service. [Try the demo](https://arthurgoon.github.io/Vigil/): it runs the real API, dashboard and pen inside the browser, with an example page. Written in TypeScript, with unit and end-to-end tests.
+Vigil watches a piece of a web page and tells you when it changes, appears or disappears. You circle the text with a Chrome extension, a local server checks the page on a schedule, and a dashboard keeps the before and after. A single Node process with SQLite: no account and no external service. [Try the demo](https://arthurgoon.github.io/Vigil/): it runs the real API, scheduler, dashboard and pen inside the browser, with fictional sites and a sped-up night. The server is written in TypeScript, the extension and dashboard in plain JavaScript, with unit and end-to-end tests.
 
 </details>
