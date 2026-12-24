@@ -25,6 +25,21 @@ export function circular(r, papel = { topo: 0, w: Infinity, h: Infinity }, passo
   });
 }
 
+/** Um trecho reto demais entre dois pontos: a mão correu, ou o navegador deixou de avisar. */
+export function temSalto(pts) {
+  const { w, h } = limites(pts);
+  const maior = Math.max(...pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y)));
+  return maior > Math.max(36, (w + h) * 0.24);
+}
+
+/** O traço passa por dentro do retângulo? Olha também o caminho entre os pontos. */
+export function cruza(pts, r) {
+  return pts.some((p, i) => {
+    const q = pts[Math.max(0, i - 1)], partes = Math.ceil(Math.hypot(p.x - q.x, p.y - q.y) / 4) || 1;
+    return Array.from({ length: partes }, (_, k) => [q.x + ((p.x - q.x) * (k + 1)) / partes, q.y + ((p.y - q.y) * (k + 1)) / partes]).some(([x, y]) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
+  });
+}
+
 /** Contorno com espessura: a linha afina onde a mão correu. */
 export function contorno(pts, base = 4.6) {
   if (pts.length < 2) return "";

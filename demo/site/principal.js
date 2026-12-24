@@ -2,12 +2,11 @@
 import { Cena, ceuClaro, escuridao } from "./ceu.js";
 import { Vigil, abrirAviso, buscarAvisos, carregar, conectarCaneta, ligarExtensao, mostrar, noHorario, pegarCaneta, reinstalar, textosDentro } from "./produto.js";
 import { SITES } from "./sites.js";
-import { Risco, circular, contorno, limites } from "./tinta.js";
+import { Risco, circular, contorno, cruza, limites, temSalto } from "./tinta.js";
 
 const $ = (sel) => document.querySelector(sel);
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const parado = matchMedia("(prefers-reduced-motion: reduce)");
-const toque = matchMedia("(pointer: coarse)");
 
 const MIN = 60_000, HORA = 60 * MIN;
 const INICIO = new Date().setHours(18, 0, 0, 0);
@@ -101,19 +100,105 @@ function retanguloDo(el) {
   return { x: r.x, y: r.y, w: r.width, h: r.height, linhas };
 }
 
+/** O navegador junta vários movimentos em um aviso só; aqui voltam todos. */
+const juntos = (e) => {
+  const partes = e.getCoalescedEvents?.() ?? [];
+  return partes.length ? partes : [e];
+};
+
 let traco = [];
 function escutarCaneta() {
   const janela = quadro.contentWindow;
   const naPena = (e) => e.target.tagName === "VIGIL-UI" && penaLigada() && !e.composedPath().some((n) => n.tagName === "BUTTON");
   janela.addEventListener("pointerdown", (e) => {
-    if (e.isTrusted && estado.filme) return assumir();
-    if (naPena(e)) {
-      traco = [{ x: e.clientX, y: e.clientY }];
-      if (e.isTrusted) fantasma(null);
-    } else if (e.isTrusted && toque.matches && estado.ato === 1 && !fichaDaCaneta()) ligarPena();
+    if (!naPena(e)) return;
+    traco = [{ x: e.clientX, y: e.clientY }];
+    if (e.isTrusted) fantasma(null);
   }, true);
-  janela.addEventListener("pointermove", (e) => traco.length && naPena(e) && e.buttons !== 0 && traco.push({ x: e.clientX, y: e.clientY }), true);
+  janela.addEventListener("pointermove", (e) => traco.length && naPena(e) && e.buttons !== 0 && traco.push(...juntos(e).map((p) => ({ x: p.clientX, y: p.clientY }))), true);
   janela.addEventListener("pointerup", () => setTimeout(prenderRisco), true);
+}
+
+// O gesto que começa antes da caneta
+
+/** Enquanto a caneta não está pronta, ou o exemplo está passando, a folha guarda o traço desde o aperto e depois o entrega à caneta. */
+const folha = $("#folha");
+let gesto = null;
+const pontoDe = (e) => {
+  const area = quadro.getBoundingClientRect();
+  return { x: e.clientX - area.x, y: e.clientY - area.y };
+};
+const lugarDoPrincipal = () => {
+  const el = quadro.contentDocument?.querySelector(SITES[estado.site].principal);
+  if (!el) return null;
+  const { x, y } = retanguloDo(el), area = quadro.getBoundingClientRect();
+  return { x, y, tela: { x: area.x + x, y: area.y + y } };
+};
+
+folha.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || !e.isPrimary || gesto) return;
+  gesto = { id: e.pointerId, pts: [pontoDe(e)], minimo: e.pointerType === "touch" ? 24 : 6 };
+  folha.setPointerCapture(e.pointerId);
+});
+folha.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== gesto?.id || gesto.solto) return;
+  gesto.pts.push(...juntos(e).map(pontoDe));
+  const { w, h } = limites(gesto.pts);
+  if (!gesto.valendo && Math.max(w, h) > gesto.minimo) tomarACaneta();
+});
+folha.addEventListener("pointerup", (e) => e.pointerId === gesto?.id && !gesto.solto && entregarGesto());
+folha.addEventListener("pointercancel", (e) => {
+  if (e.pointerId !== gesto?.id || gesto.solto) return;
+  // O dedo estava rolando a página: o exemplo continua.
+  if (!gesto.valendo) return void (gesto = null);
+  gesto.pts = [];
+  entregarGesto();
+});
+
+/** O exemplo para onde está, sem mexer no lugar das coisas enquanto a mão desenha. */
+function tomarACaneta() {
+  gesto.valendo = true;
+  fantasma(null);
+  if (!estado.filme) return;
+  sessao++;
+  gesto.recomecar = true;
+  estado.vigil?.demo.stop();
+  risco.soltar();
+  desligarLua();
+  Object.assign(estado, { noite: null, alvo: null, t: INICIO });
+  const antes = lugarDoPrincipal();
+  irPara(1);
+  desenharArco();
+  if (quadro.contentDocument?.body) mostrar(quadro.contentDocument, estado.site, new Set(), false);
+  const lugar = (gesto.lugar = lugarDoPrincipal());
+  if (!antes || !lugar) return;
+  // No celular o texto de cima muda de altura; a janela só anda depois do gesto.
+  gesto.desvio = `${antes.tela.x - lugar.tela.x}px ${antes.tela.y - lugar.tela.y}px`;
+  $("#janela").style.translate = gesto.desvio;
+  gesto.pts = gesto.pts.map((p) => ({ x: p.x + lugar.x - antes.x, y: p.y + lugar.y - antes.y }));
+}
+
+async function entregarGesto() {
+  const g = gesto;
+  g.solto = true;
+  if (!g.valendo) tomarACaneta();
+  if (g.recomecar || !(estado.abrindo || penaLigada())) await comecar(estado.site);
+  const s = sessao;
+  for (let i = 0; i < 100 && s === sessao && !penaLigada(); i++) await dorme(20);
+  const { w, h } = limites(g.pts.length ? g.pts : [{ x: 0, y: 0 }]);
+  const canvas = interfaceDaCaneta()?.querySelector("canvas:not([style])");
+  gesto = null;
+  $("#risco").setAttribute("d", "");
+  $("#janela").style.translate = "";
+  if (g.desvio && !parado.matches) $("#janela").animate([{ translate: g.desvio }, { translate: "0 0" }], { duration: 220, easing: "ease-out" });
+  if (s !== sessao || !canvas || g.pts.length < 4 || Math.max(w, h) < 16) return;
+  fantasma(null);
+  // No celular o site pode ter descido um pouco quando a ficha do exemplo saiu.
+  const agora = g.lugar && lugarDoPrincipal();
+  const dx = agora ? agora.x - g.lugar.x : 0, dy = agora ? agora.y - g.lugar.y : 0;
+  const pts = g.pts.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+  pts.forEach((p, i) => riscarNa(canvas, i ? "pointermove" : "pointerdown", p));
+  riscarNa(canvas, "pointerup", pts.at(-1));
 }
 
 /** A caneta do produto já decidiu qual é o trecho; o risco da pessoa fica preso a ele. */
@@ -143,8 +228,8 @@ function abraca(pts, r) {
   const b = limites(pts);
   const angulos = pts.map((p) => Math.atan2(p.y - r.y - r.h / 2, p.x - r.x - r.w / 2));
   const volta = angulos.slice(1).reduce((soma, a, i) => soma + Math.atan2(Math.sin(a - angulos[i]), Math.cos(a - angulos[i])), 0);
-  const cruza = pts.some((p) => p.x > r.x + 3 && p.x < r.x + r.w - 3 && p.y > r.y + r.h * 0.16 && p.y < r.y + r.h * 0.84);
-  if (Math.abs(volta) < 5 || cruza) return false;
+  const miolo = { x: r.x + 3, y: r.y + r.h * 0.16, w: r.w - 6, h: r.h * 0.68 };
+  if (Math.abs(volta) < 5 || temSalto(pts) || cruza(pts, miolo)) return false;
   const folgas = [r.x - b.x, b.x + b.w - r.x - r.w, (r.y - b.y) * 1.5, (b.y + b.h - r.y - r.h) * 1.5];
   return folgas.every((f) => f > -9 && f < 62);
 }
@@ -172,7 +257,8 @@ function recortarTinta(ficha) {
 /** No celular a ficha sobe por baixo; o site sobe junto para o trecho continuar à vista. */
 function subirSite() {
   const doc = quadro.contentDocument, ficha = fichaDaCaneta();
-  recortarTinta(ficha);
+  recortarTinta(gesto ? null : ficha);
+  if (gesto) return; // nada sai do lugar com a mão no papel
   if (!doc?.body) return; // trocando de site
   let quanto = 0;
   if (ficha && estado.alvo && doc.documentElement.clientWidth <= 720) {
@@ -186,6 +272,10 @@ function subirSite() {
 }
 
 function pintarRisco() {
+  if (gesto?.valendo) {
+    $("#risco").setAttribute("d", contorno(gesto.pts));
+    return null;
+  }
   if (!risco.existe || !estado.alvo) return null;
   const r = retanguloDo(estado.alvo);
   // O contorno de um bloco grande acompanha a janela do site.
@@ -233,20 +323,25 @@ async function ligarPena() {
   botoes();
 }
 
-/** O gesto, com os mesmos eventos que o mouse ou o dedo geram. */
+/** Os mesmos eventos que o mouse ou o dedo geram na caneta. */
+function riscarNa(canvas, tipo, p) {
+  canvas.setPointerCapture = () => {}; // só aceita ponteiros de verdade
+  canvas.dispatchEvent(new PointerEvent(tipo, { bubbles: true, composed: true, button: 0, buttons: 1, clientX: p.x, clientY: p.y }));
+  delete canvas.setPointerCapture;
+}
+
+/** O círculo do exemplo, ponto a ponto. */
 async function circularSozinho(s, ms = 1100) {
   const doc = quadro.contentDocument;
   const canvas = interfaceDaCaneta()?.querySelector("canvas");
   if (!canvas) return;
-  canvas.setPointerCapture = () => {}; // só aceita ponteiros de verdade
   const pts = circular(retanguloDo(doc.querySelector(SITES[estado.site].principal)));
-  const mandar = (tipo, p) => canvas.dispatchEvent(new PointerEvent(tipo, { bubbles: true, composed: true, button: 0, buttons: 1, clientX: p.x, clientY: p.y }));
   for (let i = 0; i < pts.length; i++) {
     if (s !== sessao || !canvas.isConnected) return;
-    mandar(i ? "pointermove" : "pointerdown", pts[i]);
+    riscarNa(canvas, i ? "pointermove" : "pointerdown", pts[i]);
     if (!parado.matches) await dorme(ms / pts.length);
   }
-  mandar("pointerup", pts.at(-1));
+  riscarNa(canvas, "pointerup", pts.at(-1));
 }
 
 /** Traço claro que mostra o gesto enquanto a pessoa não começa. */
@@ -539,6 +634,7 @@ new IntersectionObserver(([e]) => (visivel = e.isIntersecting)).observe(cena);
 function quadroAQuadro(agora) {
   requestAnimationFrame(quadroAQuadro);
   if (!visivel || !estado.pronto) return;
+  folha.hidden = !gesto && !estado.filme && (estado.ato !== 1 || penaLigada() || Boolean(fichaDaCaneta()));
   const W = cena.clientWidth, H = cena.clientHeight;
   const area = cena.getBoundingClientRect(), j = $("#janela").getBoundingClientRect(), v = quadro.getBoundingClientRect();
   const nova = [W, H, j.width, j.height, j.y - area.y].map(Math.round).join();
@@ -605,25 +701,15 @@ async function comecar(id, { filme = false } = {}) {
   Object.assign(estado, { filme, noite: null, watch: null, alvo: null, t: INICIO, salvando: false, vigil: new Vigil(id) });
   irPara(1);
   desenharArco();
-  estado.pronto = true;
+  estado.pronto = estado.abrindo = true;
   await reinstalar();
   await abrirSite(id);
   if (s !== sessao) return;
   await ligarPena();
+  estado.abrindo = false;
   botoes();
   if (!filme) fantasma(s);
   return s;
-}
-
-/** A pessoa tocou no site durante a abertura: a caneta é dela. */
-function assumir() {
-  if (estado.ato === 1 && penaLigada()) {
-    sessao++;
-    estado.filme = false;
-    interfaceDaCaneta().host.removeAttribute("data-filme");
-    risco.soltar();
-    botoes();
-  } else comecar(estado.site);
 }
 
 /** A noite inteira uma vez, sozinha, para quem acabou de chegar. */

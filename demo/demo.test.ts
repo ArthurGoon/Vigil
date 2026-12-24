@@ -86,6 +86,15 @@ function site() {
 }
 
 describe("demonstração publicada", () => {
+  it("traço com salto ou corda sobre a palavra dá lugar ao contorno limpo", async () => {
+    const { cruza, temSalto } = await import(join(root, "demo/site/tinta.js"));
+    const miolo = { x: 103, y: 108, w: 154, h: 34 };
+    const volta = (n: number) => Array.from({ length: n + 1 }, (_, i) => ({ x: 180 + 100 * Math.cos((i / n) * 6.3 - 2), y: 125 + 40 * Math.sin((i / n) * 6.3 - 2) }));
+    assert.equal(temSalto(volta(20)) || cruza(volta(20), miolo), false, "volta de 0,4 s com 20 pontos fica como a pessoa fez");
+    assert.ok(temSalto(volta(5)), "poucos pontos");
+    assert.ok(cruza([volta(40)[0], ...volta(40).slice(16)], miolo), "corda por cima da palavra");
+  });
+
   it("docs/ sai do código atual do produto (npm run build:demo)", async () => {
     for (const [path, content] of Object.entries((await build()) as Record<string, Buffer>)) {
       assert.ok(content.equals(readFileSync(join(root, "docs", path))), `docs/${path} está desatualizado`);

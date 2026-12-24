@@ -81,6 +81,45 @@ async function circle({ page, is }, selector) {
   }
 }
 
+/** Desenha em volta de "Esgotado" sem esperar a caneta, no ritmo de uma mão, com o mouse ou com o dedo. */
+async function circleByHand({ page, is }, ms, finger) {
+  const b = await is(`(() => { const f = document.querySelector("#site").getBoundingClientRect(), d = ${SITE}, g = d.createRange(); g.selectNodeContents(d.querySelector("[data-testid=lugares]")); const r = g.getBoundingClientRect(); return { x: f.x + r.x + r.width / 2, y: f.y + r.y + r.height / 2, w: r.width / 2 + 17, h: r.height / 2 + 13 }; })()`);
+  const steps = Math.round(ms / 28), start = Date.now();
+  for (let i = 0; i <= steps + 1; i++) {
+    const a = (Math.min(i, steps) / steps) * 6.3 - 2, end = i > steps;
+    const at = { x: b.x + b.w * Math.cos(a), y: b.y + b.h * Math.sin(a) };
+    if (finger) await page.send("Input.dispatchTouchEvent", { type: end ? "touchEnd" : i ? "touchMove" : "touchStart", touchPoints: end ? [] : [at] });
+    else await page.send("Input.dispatchMouseEvent", { type: end ? "mouseReleased" : i ? "mouseMoved" : "mousePressed", ...at, button: "left", buttons: end ? 0 : 1, clickCount: 1 });
+    await sleep(Math.max(0, start + (ms * i) / steps - Date.now()));
+  }
+}
+
+/** Quem desenha direto no site, com o exemplo ainda passando, fica com um traço limpo em volta da palavra. */
+async function straightToThePen(v, finger) {
+  const { waitFor, ok } = v;
+  const inked = `(() => {
+    const el = ${SITE}.querySelector("[data-testid=lugares]"), g = el.ownerDocument.createRange(), ink = document.querySelector("#risco"), p = ink.ownerSVGElement.createSVGPoint();
+    g.selectNodeContents(el);
+    const r = g.getBoundingClientRect(), b = ink.getBBox();
+    for (let i = 1; i < 40; i++) for (let j = 1; j < 12; j++) {
+      p.x = r.x + 4 + ((r.width - 8) * i) / 40;
+      p.y = r.y + r.height * (0.2 + (0.6 * j) / 12);
+      if (ink.isPointInFill(p)) return "por cima";
+    }
+    return b.x < r.x && b.x + b.width > r.right && b.y < r.y && b.y + b.height > r.bottom ? "em volta" : "fora do lugar";
+  })()`;
+  const moments = [["com o exemplo desenhando", `${act(1)} && document.querySelector("#risco").getAttribute("d") === "" && !!${SITE}.querySelector("vigil-ui")`, 1400, 1100], ["com a noite passando", act(2), 900, 400]];
+  for (const [when, ready, pause, ms] of moments) {
+    await navigate(v.page, `${origin}/Vigil/`);
+    await waitFor(ready);
+    await sleep(pause);
+    await circleByHand(v, ms, finger);
+    await waitFor(`!!${CARD} && document.querySelector("#folha").hidden`);
+    await sleep(500);
+    await ok(`traço direto no site, ${when}: contorna sem riscar a palavra`, `${CARD}.querySelector(".preview").textContent.startsWith("Esgotado") && ${inked} === "em volta"`);
+  }
+}
+
 async function key({ page }, name) {
   for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: name, code: name });
 }
@@ -97,6 +136,10 @@ async function watchAndWake(v) {
 async function desktop() {
   const v = await open("computador", 1240, 800);
   const { is, waitFor, ok } = v;
+  await straightToThePen(v, false);
+  await watchAndWake(v);
+  await ok("o traço direto vale a noite inteira", `${text("#antes")} === "Esgotado" && ${text("#depois")} === "38 lugares, R$ 60"`);
+  await navigate(v.page, `${origin}/Vigil/`);
   await waitFor(act(2));
   await waitFor(`${text("#ronda")}.includes("fora do seu círculo")`);
   await ok("mudança fora do círculo não gera aviso", 'document.querySelector("#aviso").hidden');
@@ -185,6 +228,9 @@ async function phone() {
   const { is, waitFor, ok } = v;
   await waitFor(`${act(1)} && !!${SITE}.querySelector("vigil-ui")`);
   await ok("abre sem rolagem lateral", await v.fits());
+  await straightToThePen(v, true);
+  await navigate(v.page, `${origin}/Vigil/`);
+  await waitFor(`${act(1)} && !!${SITE}.querySelector("vigil-ui")`);
   await is(click(".abas button:nth-child(3)"));
   await waitFor(`${text("#grande")} === "Pegar a caneta" || ${text("#grande")} === "Circule por mim"`);
   await is(`(async () => { const b = document.querySelector("#grande"); if (b.textContent === "Pegar a caneta") b.click(); })()`);

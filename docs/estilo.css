@@ -131,6 +131,8 @@ h1 span { display: block; width: fit-content; transform-origin: 0 0; transition:
 .tinta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .tinta path { fill: var(--risco); }
 #fantasma { opacity: 0.55; }
+/* Recebe o gesto enquanto a caneta do produto não está pronta. No dedo, para cima e para baixo ainda rola a página. */
+.folha { position: absolute; inset: 0; cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; }
 .penumbra { position: absolute; inset: -7px; border-radius: 10px; background: #120b08; opacity: 0; pointer-events: none; }
 
 .nota { grid-area: chao; z-index: 2; align-self: end; color: #e6d5c8; font-size: 15px; line-height: 44px; justify-self: center; text-align: center; }

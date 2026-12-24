@@ -4,11 +4,11 @@ Versão 2.1.0, 24 de dezembro de 2026, com Node 24.21.0 e Google Chrome 159 no L
 
 | Verificação | Resultado |
 |---|---|
-| `npm test` | 103 de 103 |
+| `npm test` | 104 de 104 |
 | `npm run typecheck` | sem erros |
 | `npm run check` | 28 de 28 arquivos |
 | `npm run test:e2e` | 29 de 29, no Chrome com API, SQLite e extensão reais |
-| `npm run test:demo` | 34 de 34, em telas de 1240 e 390 px e com animações desligadas |
+| `npm run test:demo` | 39 de 39, em telas de 1240 e 390 px e com animações desligadas |
 | `npm audit` | nenhuma vulnerabilidade conhecida nesta data |
 
 Os testes usam páginas locais, portas aleatórias e bancos temporários, sem tocar no banco pessoal. O resultado de cada passo do produto no Chrome está em [e2e-checks.json](e2e-checks.json).
