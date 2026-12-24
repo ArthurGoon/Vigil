@@ -190,7 +190,7 @@ async function conferir(hora) {
       naSala("aviso", "Silêncio");
       if (enganou) {
         placar.enganos++;
-        dizer(`Ponto seu: ${minutos} ${minutos === 1 ? "minuto" : "minutos"} trocado e ele não viu. ${jogo.intervalo > 15 ? "Consegue com checagem a cada 15 min?" : "É o limite de quem confere de tempos em tempos."}`, true);
+        dizer(`Ponto seu: trocado por ${minutos} ${minutos === 1 ? "minuto" : "minutos"} e ele não viu. ${jogo.intervalo > 15 ? "Consegue com checagem a cada 15 min?" : "É o limite de quem confere de tempos em tempos."}`, true);
       } else if (fora) dizer("O trecho não mudou. O vigia nem se mexe.");
       else if (jogo.tocou) dizer("Tudo igual. Ninguém é acordado.");
     }

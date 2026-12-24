@@ -115,6 +115,7 @@ h1 span { display: block; width: fit-content; transform-origin: 0 0; transition:
   [data-ato="3"] .acoes { margin-top: 10px; } .depois { font-size: clamp(44px, 4.2vw, 60px); margin-bottom: 12px; } .fino { font-size: 15px; }
 }
 @media (min-width: 861px) and (max-width: 1300px) { [data-ato="2"] h1, [data-ato="3"] h1 { font-size: 19px; } }
+@media (min-width: 861px) and (max-width: 1100px) { [data-ato="2"] h1, [data-ato="3"] h1 { font-size: 17px; } .acoes .ritmo { gap: 3px; } .acoes .ritmo label { font-size: 15px; } .acoes .ritmo span { padding-inline: 7px; } }
 
 /* O navegador, montado como um painel de telhado */
 
@@ -203,6 +204,7 @@ h2 { font-size: clamp(42px, 6.3vw, 100px); }
 .folhas { align-self: center; display: grid; grid-template-columns: 1fr 26px 1fr; align-items: center; color: inherit; }
 .folhas span { background: #8d786c; color: #1a110e; height: 78px; padding: 8px; font-size: 15px; line-height: 1.14; font-weight: 700; letter-spacing: -0.03em; overflow: hidden; transition: background 0.3s; }
 .acesa .folhas span { background: #fffaf3; } .folhas b { position: relative; font-size: 30px; font-weight: 800; text-align: center; line-height: 1; }
+@media (max-width: 1180px) { .folhas { grid-template-columns: 1fr 18px 1fr; } .folhas span { padding-inline: 5px; font-size: 14px; letter-spacing: -0.045em; } .folhas b { font-size: 22px; } }
 .folhas b.difere::after { content: ""; position: absolute; left: 50%; top: 1px; width: 4px; height: 30px; margin-left: -2px; background: var(--risco); transform: rotate(24deg); }
 .sino { transform-origin: 131px 8px; } .acesa .sino { fill: var(--risco); animation: toca 0.9s ease-in-out; }
 @keyframes toca { 15%, 55% { transform: rotate(15deg); } 35%, 75% { transform: rotate(-13deg); } }
@@ -229,8 +231,9 @@ h2 { font-size: clamp(42px, 6.3vw, 100px); }
 .passos li > :not(h3) { grid-column: 2; }
 .instalar h3 { font-size: 23px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.2; margin-bottom: 6px; }
 .instalar pre { font: 500 16px/1.6 ui-monospace, "DejaVu Sans Mono", Menlo, monospace; background: var(--carvao); color: var(--claro); padding: 16px 20px; border-radius: 10px; margin-top: 12px; overflow-x: auto; }
+@media (max-width: 1180px) { .instalar pre { font-size: 13.5px; padding-inline: 16px; } }
 .instalar code, kbd { font: 550 0.92em ui-monospace, "DejaVu Sans Mono", Menlo, monospace; background: rgb(28 19 16 / 0.28); padding: 2px 6px; border-radius: 5px; }
-.franco p + h3 { margin-top: 26px; }
+.franco p + h3 { margin-top: 26px; } .franco p { text-wrap: pretty; }
 .instalar .grande { display: inline-block; margin-top: 48px; background: #fff; color: #22130d; text-decoration: none; }
 .instalar .grande:hover { background: var(--claro); }
 footer { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: clamp(56px, 9vh, 96px) !important; padding-top: 18px; border-top: 1.5px solid rgb(255 255 255 / 0.45); font-size: 16px; }
@@ -247,9 +250,9 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
 
 @media (max-width: 860px) {
   .cena { height: auto; max-height: none; min-height: 100svh; padding: 0 16px;
-    grid-template: "ceu" 122px "texto" auto "janela" clamp(330px, 48svh, 450px) "acoes" auto "chao" 160px / minmax(0, 1fr); row-gap: 14px; }
-  .cena.ficha { grid-template-rows: 122px auto clamp(510px, calc(100svh - 334px), 660px) auto 160px; }
-  .topo { padding: 8px 16px; } .topo nav { gap: 18px; } .topo nav a { font-size: 15px; } .marca svg { width: 28px; height: 28px; } .marca { font-size: 19px; } .autor { margin-left: 9px; font-size: 15px; } .largo { display: none; } .curto { display: inline; }
+    grid-template: "ceu" 128px "texto" auto "janela" clamp(330px, 48svh, 450px) "acoes" auto "chao" 160px / minmax(0, 1fr); row-gap: 14px; }
+  .cena.ficha { grid-template-rows: 128px auto clamp(510px, calc(100svh - 340px), 660px) auto 160px; }
+  .topo { padding: 3px 16px; } .topo a { padding-block: 11px; } .topo nav { gap: 18px; } .topo nav a { font-size: 15px; padding-block: 11px; } .marca svg { width: 28px; height: 28px; } .marca { font-size: 19px; } .autor { margin-left: 9px; font-size: 15px; } .largo { display: none; } .curto { display: inline; }
   h1 { font-size: clamp(39px, 11.3vw, 60px); }
   .cena[data-ato="1"] h1 span { display: inline; }
   #fala-1 { margin-top: 10px; } .apoio { font-size: 17px; }
@@ -260,14 +263,26 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
   .longo .antes { font-size: 17px; } .longo .depois { font-size: 24px; }
   .abas button { padding: 9px 13px; }
   .endereco { display: none; }
-  .acoes { margin: 0; } .grande { width: 100%; }
+  .acoes { margin: 0; } .grande { width: 100%; text-align: center; }
   .aviso { grid-area: janela; position: relative; inset: auto; align-self: start; margin: 45px 6px 0; width: auto; }
   .aviso button { grid-template-columns: 38px 1fr; gap: 0 11px; padding: 11px 12px; border-radius: 14px; } .aviso img { width: 38px; height: 38px; grid-row: 1 / 3; } .aviso small { display: none; }
   .aviso strong, .aviso span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .aviso span { font-size: 15px; }
   .grande { order: -1; }
   .lua { width: 50px; height: 50px; margin: -25px 0 0 -25px; } .lua .dica { inset: calc(100% + 1px) 0 auto auto; transform: none; animation: none; font-size: 14px; padding: 2px 10px; }
   .arco text { font-size: 14px; }
-  .nota { font-size: 14px; line-height: 1.35; padding: 0 0 8px; }
+  .nota { font-size: 14px; line-height: 1.35; padding: 0 0 8px; text-wrap: balance; }
+}
+/* Celular deitado: texto e site lado a lado, para o trecho aparecer já na primeira tela. */
+@media (min-width: 641px) and (max-width: 860px) and (max-height: 480px) {
+  .cena, .cena.ficha { min-height: 530px; grid-template: "ceu ceu" 86px "texto janela" auto "acoes janela" 1fr "chao chao" 104px / minmax(0, 1fr) minmax(0, 1.45fr); gap: 0 20px; }
+  .cena.ficha { min-height: 640px; }
+  .texto { min-height: 0; } h1 { font-size: 38px; } .cena[data-ato="1"] h1 span { display: block; }
+  .apoio { font-size: 16px; } #ronda { min-height: 4.2em; } .depois { font-size: 36px; }
+  .acoes { margin-top: 12px; } .acoes .ritmo { gap: 3px; } .acoes .ritmo span { padding-inline: 7px; } .grande { padding-block: 13px 14px; } .fino { padding-block: 8px; }
+}
+@media (max-width: 380px) {
+  .bilhete { font-size: 14px; padding: 6px 10px 7px; }
+  .aviso { margin-inline: 0; } .aviso button { grid-template-columns: 32px 1fr; column-gap: 9px; padding-inline: 10px; } .aviso img { width: 32px; height: 32px; } .aviso span { font-size: 14px; letter-spacing: -0.02em; }
 }
 @media (max-width: 860px) {
   .desafio, .instalar { padding-inline: 16px; }
@@ -276,12 +291,12 @@ dialog iframe { flex: 1; border: 0; background: #fff; }
   .hora { padding-bottom: 14px; gap: 6px 12px; } .hora .agora { font-size: 34px; min-width: 2.7em; } #d-falta { font-size: 16px; }
   .hora .ritmo { flex-basis: 100%; }
   .predio { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 6px; gap: 6px; } .predio::before, .predio::after, .vigia { display: none; }
-  .sala { min-height: 92px; padding: 7px 8px 0; grid-template: "dito" auto "movel" 1fr / minmax(0, 1fr); }
+  .sala { min-height: 92px; padding: 7px 6px 0 8px; grid-template: "dito" auto "movel" 1fr / minmax(0, 1fr); }
   .dito { grid-area: dito; padding: 0; } .sala h3 { font-size: 16px; letter-spacing: -0.03em; } .sala p { display: none; }
   .movel { grid-area: movel; justify-self: end; width: 100px; height: 58px; margin-top: -8px; }
-  .folhas { grid-area: movel; grid-template-columns: 1fr 18px 1fr; } .folhas span { height: 52px; padding: 4px 5px; font-size: 14px; line-height: 1.05; letter-spacing: -0.045em; } .folhas b { font-size: 19px; }
+  .folhas { grid-area: movel; grid-template-columns: 1fr 14px 1fr; } .folhas span { height: 52px; padding: 4px 3px; font-size: 14px; line-height: 1.05; letter-spacing: -0.045em; } .folhas b { font-size: 19px; }
   .placar { grid-template-columns: minmax(0, 1fr); padding: 14px 0 30px; } .fato { font-size: 21px; }
-  .passos { gap: 36px; } .passos li { grid-template-columns: 44px minmax(0, 1fr); } .passos li::before { font-size: 42px; } .instalar pre { font-size: 14px; padding: 14px; white-space: pre-wrap; } .passos li > pre { grid-column: 1 / -1; }
+  .passos { gap: 36px; } .passos li { grid-template-columns: 44px minmax(0, 1fr); } .passos li::before { font-size: 42px; } .instalar pre { font-size: clamp(13px, 3.65vw, 14px); padding: 14px min(14px, 2.8vw); white-space: pre-wrap; } .passos li > pre { grid-column: 1 / -1; }
   dialog p { display: none; } dialog form { justify-content: flex-end; }
   footer a { padding: 7px 0; }
 }

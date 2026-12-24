@@ -8,6 +8,9 @@ const $ = (sel) => document.querySelector(sel);
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const parado = matchMedia("(prefers-reduced-motion: reduce)");
 
+/** Celular deitado: texto e site lado a lado, com o arco mais baixo. */
+const DEITADO = matchMedia("(min-width: 641px) and (max-width: 860px) and (max-height: 480px)");
+
 const MIN = 60_000, HORA = 60 * MIN;
 const INICIO = new Date().setHours(18, 0, 0, 0);
 const MUDA_FORA = INICIO + 5 * HORA + 10 * MIN; // 23h10
@@ -292,7 +295,8 @@ const AJUSTES = `
   .body { padding-bottom: 0; }
   @media (max-height: 480px) { .help { display: none; } .body { gap: 11px; } }
   @keyframes sobe { from { transform: translateY(115%); } }
-  @media (max-width: 720px) { .card { max-height: 47%; animation: sobe .34s cubic-bezier(.2,.8,.2,1) .26s backwards; } .preview { padding-block: 7px; } }`;
+  @media (max-width: 720px) { .card { max-height: max(54%, 242px); animation: sobe .34s cubic-bezier(.2,.8,.2,1) .26s backwards; } .preview { padding-block: 7px; } }
+  @media (max-width: 340px), (max-width: 520px) and (max-height: 334px) { .hint { top: 4px; bottom: auto; right: 50%; transform: translateX(50%); } }`;
 
 function vigiarInterface() {
   const raiz = interfaceDaCaneta();
@@ -540,7 +544,8 @@ function noArco(t) {
 
 function desenharArco() {
   const W = cena.clientWidth, celular = W <= 860;
-  estado.arco = celular ? { W, topo: 66, base: 88, margem: 34 } : { W, topo: 50, base: 116, margem: Math.max(68, W * 0.05) };
+  const deitado = DEITADO.matches;
+  estado.arco = deitado ? { W, topo: 46, base: 58, margem: 34 } : celular ? { W, topo: 66, base: 88, margem: 34 } : { W, topo: 50, base: 116, margem: Math.max(68, W * 0.05) };
   const fim = estado.noite?.fim ?? AMANHECER;
   const pontos = Array.from({ length: 61 }, (_, i) => noArco(INICIO + ((fim - INICIO) * i) / 60));
   let html = `<path d="M${pontos.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}" />`;
@@ -557,7 +562,7 @@ function desenharArco() {
   for (let t = INICIO + passo; t < fim; t += passo) {
     if (perto(t)) continue;
     const { x, y } = noArco(t);
-    html += `<text x="${x}" y="${y + 32}">${new Date(t).getHours()}h</text>`;
+    html += `<text x="${x}" y="${y + (deitado ? 22 : 32)}">${new Date(t).getHours()}h</text>`;
   }
   if (estado.noite) {
     const f = noArco(MUDA_FORA);

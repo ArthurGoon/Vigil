@@ -252,6 +252,8 @@ export class Cena {
   facho(foco, lua, noite, clarao) {
     const c = this.frente;
     c.clearRect(0, 0, this.W, this.H);
+    // Só limpar não basta: sem nada novo pintado, o Chrome pode manter o último facho na tela.
+    c.canvas.style.visibility = noite < 0.02 ? "hidden" : "";
     if (noite < 0.02) return;
     const raio = 190 + clarao * 90;
     const halo = c.createRadialGradient(lua.x, lua.y, 10, lua.x, lua.y, raio);
