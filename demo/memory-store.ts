@@ -67,6 +67,15 @@ export class MemoryStore implements StoreApi {
     return this.watches.length < before;
   }
 
+  claimDue(limit: number, leaseSeconds: number, now = new Date(), exclude: number[] = []): Watch[] {
+    const due = this.watches
+      .filter((w) => w.isActive && w.nextCheckAt <= now.toISOString() && !exclude.includes(w.id))
+      .sort((a, b) => a.nextCheckAt.localeCompare(b.nextCheckAt))
+      .slice(0, Math.max(limit, 0));
+    for (const watch of due) watch.nextCheckAt = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
+    return due.map((w) => ({ ...w }));
+  }
+
   latestSnapshot(watchId: number): Snapshot | null {
     return this.snapshots.findLast((s) => s.watchId === watchId) ?? null;
   }
