@@ -3,6 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+    // rede ruim: se o estilo ou um programa não chegar, recarrega a página, no máximo três vezes
+    let recarregando = false;
+    addEventListener("error", (e) => {
+      const chave = "recargas " + location.pathname, vez = +(sessionStorage[chave] || 0) + 1;
+      if (recarregando || vez > 3 || !/^(LINK|SCRIPT)$/.test(e.target.tagName)) return;
+      recarregando = true;
+      sessionStorage[chave] = vez;
+      setTimeout(() => location.reload(), vez * 300);
+    }, true);
+    </script>
     <title>Vigil: circule um trecho de um site e saiba quando ele mudar</title>
     <meta name="description" content="Circule um trecho de qualquer página com uma caneta. O Vigil confere por você e avisa quando ele muda, com o antes e o depois. Experimente sem instalar nada." />
     <meta property="og:title" content="Vigil: marque, durma, acorde sabendo" />

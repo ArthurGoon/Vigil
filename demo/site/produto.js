@@ -3,11 +3,12 @@
 // é substituído aqui pelo mínimo.
 import { createDemo, setClock } from "./vigil.js";
 import { SITES } from "./sites.js";
+import { baixar } from "./baixar.js";
 
 const originais = {};
 
 export async function carregar(id) {
-  originais[id] ??= await (await fetch(SITES[id].arquivo)).text();
+  originais[id] ??= await baixar(SITES[id].arquivo, "text");
 }
 
 /** O HTML que o Vigil lê: o arquivo do site com os textos que o dono já trocou. */
